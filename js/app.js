@@ -7,8 +7,8 @@ var $ = function(id){return document.getElementById(id)};
 var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 var empty = {type:'FeatureCollection',features:[]}, corps = [], files = {}, summary = null;
 var cells = [], boundary = null, edgeNow = null, sortKey = 'score', sortDir = -1;
-var states = [], stateSort = 'd_mean', stateDir = -1;      // one entry per corporation in the state or district view
-var districts = [], district = null, selected = null, focusCell = false, mode = 'none', timer = null;
+var states = [], stateSort = 'd_mean', stateDir = -1;      // one entry per corporation in the overview
+var selected = null, focusCell = false, mode = 'none', timer = null;
 
 /* ---------- Map ---------- */
 var esri='https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
@@ -25,13 +25,13 @@ function hatch(){
   [-10,0,10].forEach(function(d){x.beginPath(); x.moveTo(d-1,11); x.lineTo(d+11,-1); x.stroke()});
   return x.getImageData(0,0,10,10);
 }
-var ready = new Promise(function(done){map.on('load',function(){
+// 'style.load' comes before the background tiles, so a slow tile server does not hold back the data
+var ready = new Promise(function(done){map.once('style.load',function(){
   map.addImage('hatch',hatch(),{pixelRatio:2});
-  ['districts','cells','edge','district','state','dots'].forEach(function(id){map.addSource(id,{type:'geojson',data:empty})});
+  ['cells','edge','state','dots'].forEach(function(id){map.addSource(id,{type:'geojson',data:empty})});
   var isPoint=['==',['geometry-type'],'Point'], notPoint=['!=',['geometry-type'],'Point'];
   // Cells sit under the place names, so the names stay readable
   function under(l){map.addLayer(l,'labels')}
-  under({id:'districts',type:'line',source:'districts',paint:{'line-color':'#8e8e93','line-width':0.7}});
   under({id:'cellsFill',type:'fill',source:'cells',filter:['all',notPoint,['!=',['get','none'],true]],paint:{'fill-color':['get','fill'],'fill-opacity':0.85,'fill-outline-color':'#ffffff'}});
   under({id:'cellsNone',type:'fill',source:'cells',filter:['all',notPoint,['==',['get','none'],true]],paint:{'fill-pattern':'hatch','fill-opacity':0.8}});
   under({id:'stateFill',type:'fill',source:'state',paint:{'fill-color':['get','fill'],'fill-opacity':0.85}});
@@ -42,9 +42,8 @@ var ready = new Promise(function(done){map.on('load',function(){
   map.addLayer({id:'cells',type:'circle',source:'cells',filter:isPoint,paint:{'circle-color':['get','fill'],
     'circle-radius':['interpolate',['linear'],['zoom'],8,['case',['get','sel'],6,2],11,['case',['get','sel'],9,4.5],14,['case',['get','sel'],18,13]],
     'circle-stroke-color':['case',['get','sel'],'#0f172a','#ffffff'],'circle-stroke-width':['case',['get','sel'],2.5,1]}});
-  map.addLayer({id:'district',type:'line',source:'district',paint:{'line-color':'#1d1d1f','line-width':2}});
   // Corporations are tiny at state scale, so each also gets a dot until the map is zoomed in
-  map.addLayer({id:'dots',type:'circle',source:'dots',maxzoom:8.5,paint:{'circle-color':['get','fill'],'circle-radius':8,'circle-stroke-color':'#1d1d1f','circle-stroke-width':1.2}});
+  map.addLayer({id:'dots',type:'circle',source:'dots',maxzoom:8.5,paint:{'circle-color':['get','fill'],'circle-radius':['case',['get','on'],12,8],'circle-stroke-color':'#1d1d1f','circle-stroke-width':['case',['get','on'],3,1.2]}});
   function leave(){map.getCanvas().style.cursor=''; tip.remove()}
   ['cells','cellsFill','cellsNone'].forEach(function(layer){
     map.on('click',layer,function(e){selectCell(e.features[0].properties.cell_id)});
@@ -60,19 +59,33 @@ var ready = new Promise(function(done){map.on('load',function(){
   done();
 })});
 function setData(id,data){ready.then(function(){map.getSource(id).setData(data)})}
-function fit(feature){ready.then(function(){
-  var b=turf.bbox(feature); map.resize();
+function fit(features){ready.then(function(){
+  var b=extent(features); map.resize();
   if(isFinite(b[0])) map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:24,duration:calm?0:600});
 })}
 
 /* ---------- Helpers ---------- */
-echarts.registerTheme('atlas',{textStyle:{fontFamily:'-apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif'},title:{textStyle:{fontSize:14,fontWeight:600,color:'#1d1d1f'}},
-  categoryAxis:{axisLabel:{color:'#63636a'},axisLine:{lineStyle:{color:'#c7c7cc'}},axisTick:{show:false},splitLine:{show:false}},valueAxis:{axisLabel:{color:'#63636a'},axisLine:{show:false},splitLine:{lineStyle:{color:'#ececf0'}}}});
-var charts = {}; ['trend','air','diff','suhi','distD','distN','veg','scatter','scatterN','bandsD','bandsN'].forEach(function(id){
-  var c=charts[id]=echarts.init($(id),'atlas'), draw=c.setOption.bind(c);
-  c.setOption=function(o,fresh){draw(Object.assign({animation:!calm,aria:{enabled:true}},o),fresh)};
-  new ResizeObserver(function(){c.resize()}).observe($(id));
-});
+// The chart library is large and only a corporation's page needs it, so it loads on its own.
+// Until then drawChart does nothing, and cityCharts() draws everything once it is there.
+var ECHARTS={src:'https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js',integrity:'sha384-Mx5lkUEQPM1pOJCwFtUICyX45KNojXbkWdYhkKUKsbv391mavbfoAmONbzkgYPzR'};
+var charts = {}, chartsJob = null;
+function loadCharts(){
+  if(!chartsJob) chartsJob=new Promise(function(done,fail){
+    var s=document.createElement('script'); s.crossOrigin='anonymous'; s.integrity=ECHARTS.integrity; s.src=ECHARTS.src;
+    s.onload=function(){startCharts(); done()}; s.onerror=function(){chartsJob=null; s.remove(); fail(new Error('charts'))};
+    document.head.append(s);
+  });
+  return chartsJob;
+}
+function startCharts(){
+  echarts.registerTheme('atlas',{textStyle:{fontFamily:getComputedStyle(document.body).fontFamily},title:{textStyle:{fontSize:14,fontWeight:600,color:'#1d1d1f'}},
+    categoryAxis:{axisLabel:{color:'#63636a'},axisLine:{lineStyle:{color:'#c7c7cc'}},axisTick:{show:false},splitLine:{show:false}},valueAxis:{axisLabel:{color:'#63636a'},axisLine:{show:false},splitLine:{lineStyle:{color:'#ececf0'}}}});
+  ['trend','air','diff','suhi','distD','distN','veg','scatter','scatterN','bandsD','bandsN'].forEach(function(id){
+    $(id).textContent=''; charts[id]=echarts.init($(id),'atlas');
+    new ResizeObserver(function(){charts[id].resize()}).observe($(id));
+  });
+}
+function drawChart(id,o){if(charts[id]) charts[id].setOption(Object.assign({animation:!calm,aria:{enabled:true}},o),true)}
 function options(el, list){el.innerHTML = list.map(function(o){return '<option value="'+o[0]+'">'+o[1]+'</option>'}).join('')}
 function fmt(v,d){return typeof v==='number' ? v.toFixed(d===undefined?2:d) : '–'}
 function values(rows,k){return rows.map(function(r){return r[k]}).filter(function(v){return typeof v==='number'})}
@@ -126,7 +139,7 @@ function steadyAir(rows){
 function airValues(rows,k){return values(rows.filter(function(p){return p.steady}),k)}
 function columns(){var air=hasAir(); return COLS.filter(function(c){return air||!isAir(c)})}
 function offered(key){return (mode!=='state' || STATE_LAYERS.indexOf(key)>=0) && (!isAir(key) || hasAir())}
-function airNote(key,rows){return isAir(key) && !values(rows,key).length ? ['There is no air temperature for this year. The source covers 2003 to 2024.'] : []}
+function airNote(key,rows){return isAir(key) && !values(rows,key).length ? ['There is no air temperature for '+nowYear()+'. The source covers 2003 to 2024. <button class="link" data-year="'+(nowYear()<2003?2003:2024)+'">Show '+(nowYear()<2003?2003:2024)+'</button>'] : []}
 function span(){var y=mode==='state'?stateYears():yearList(); return y[0]+'–'+y[y.length-1]}
 function go(el){el.scrollIntoView({behavior:calm?'auto':'smooth'})}
 function cellButton(id){return '<button class="link" aria-label="Show cell '+id+' on the map">'+id+'</button>'}
@@ -181,7 +194,7 @@ function drawCell(){
   var f=selected && findCell(selected);
   $('analyse').hidden=!f; $('clear').hidden=!selected; $('analyse').textContent=focusCell?'Show all cells in trends':'Show its trend';
   if(!f){$('info').innerHTML='<p>'+(selected?'Cell '+selected+' has no values in '+nowYear()+'.':'Select a cell on the map or in a table to see its values.')+'</p>'; return}
-  var p=f.properties, c=turf.centroid(f).geometry.coordinates;
+  var p=f.properties, c=centre(f);
   function row(n,v,s){return '<div><dt>'+n+'</dt><dd>'+v+(s?'<small>'+s+'</small>':'')+'</dd></div>'}
   $('info').innerHTML='<dl>'+row('Cell',p.cell_id,'<a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat='+c[1].toFixed(5)+'&mlon='+c[0].toFixed(5)+'#map=15/'+c[1].toFixed(5)+'/'+c[0].toFixed(5)+'">See the streets on OpenStreetMap</a>')+
     row('Class',p.thermal_class,(p.ref?'Reference cell, ':'')+'heat score '+fmt(p.score,0)+(typeof p.ndvi!=='number'&&typeof p.score==='number'?', without green cover':''))+
@@ -195,7 +208,7 @@ function drawMap(year,key){
   var banded=BANDS[key] && $('scale').value==='bands', points=$('shape').value==='points', isle=key.indexOf('suhi')===0;
   setData('cells',{type:'FeatureCollection',features:shown.map(function(f){
     var p=f.properties, v=p[key], has=typeof v==='number';
-    return {type:'Feature',geometry:points?turf.centroid(f).geometry:f.geometry,properties:Object.assign({},p,
+    return {type:'Feature',geometry:points?{type:'Point',coordinates:centre(f)}:f.geometry,properties:Object.assign({},p,
       {fill:banded && has ? bandColour(bandIndex(v,key),key) : colour(v,L),none:!has,sel:String(p.cell_id)===selected,showRef:!points && p.ref===true && isle})}})});
   var rows=all.map(function(f){return f.properties}), noGreen=rows.filter(function(r){return typeof r.ndvi!=='number'}).length;
   drawLegend(key,{none:rows.length-values(rows,key).length,total:rows.length,what:'cells',place:boundary.properties.name,
@@ -210,29 +223,25 @@ function drawCharts(){
   var early={silent:true,itemStyle:{color:'#8e8e9326'},data:[[{xAxis:'2000'},{xAxis:'2002'}]]};
   function base(t){return {title:title(t),tooltip:{trigger:'axis',valueFormatter:function(v){return fmt(v,1)+' °C'}},grid:{left:40,right:12,top:60,bottom:25},xAxis:{type:'category',data:ys.map(String)},yAxis:{type:'value',scale:true}}}
   function line(name,data,c,shade){return {name:name,type:'line',data:data,color:c,symbolSize:6,showSymbol:false,lineStyle:{width:2},markArea:shade?early:undefined}}
-  charts.trend.setOption(Object.assign(base(focusCell?'Surface temperature (°C)':'Surface temperature, '+word+' of all cells (°C)'),{legend:{top:24,left:0},series:[line('Day',d,DAY,true),line('Night',n,NIGHT)]}),true);
+  drawChart('trend',Object.assign(base(focusCell?'Surface temperature (°C)':'Surface temperature, '+word+' of all cells (°C)'),{legend:{top:24,left:0},series:[line('Day',d,DAY,true),line('Night',n,NIGHT)]}));
   $('airBox').hidden=!hasAir();
-  charts.air.setOption(Object.assign(base(focusCell?'Air temperature (°C)':'Air temperature, '+word+' of cells with a value every year (°C)'),{legend:{top:24,left:0},series:[['Day high','a_max',DAY],['Night low','a_min',NIGHT]].map(function(t){
-    return line(t[0],ys.map(function(y){return agg((focusCell?values:airValues)(pick(y),t[1]),how)}),t[2])})}),true);
+  drawChart('air',Object.assign(base(focusCell?'Air temperature (°C)':'Air temperature, '+word+' of cells with a value every year (°C)'),{legend:{top:24,left:0},series:[['Day high','a_max',DAY],['Night low','a_min',NIGHT]].map(function(t){
+    return line(t[0],ys.map(function(y){return agg((focusCell?values:airValues)(pick(y),t[1]),how)}),t[2])})}));
   var o=base('Day minus night surface temperature (°C)'); o.yAxis.scale=false;
   o.series=[{type:'bar',color:'#8e8e93',barMaxWidth:18,itemStyle:{borderRadius:[3,3,0,0]},data:d.map(function(v,i){return v===null||n[i]===null?null:v-n[i]})}];
-  charts.diff.setOption(o,true);
+  drawChart('diff',o);
   var si=base(focusCell?'Heat island intensity (°C)':'Heat island intensity, mean of city cells (°C)'); si.legend={top:24,left:0}; si.yAxis.scale=false;
   function island(k){return ys.map(function(y){return focusCell ? agg(values(pick(y),k),'mean') : intensity(rowsFor(y),k)})}
   var sd=island('suhi_d'), sn=island('suhi_n');
   if(sd.concat(sn).every(function(v){return v===null})) si.graphic={type:'text',left:'center',top:'middle',style:{text:'No reference cells here yet',fill:'#63636a',fontSize:14}};
   si.series=[line('Day',sd,DAY,true),line('Night',sn,NIGHT)];
-  charts.suhi.setOption(si,true);
+  drawChart('suhi',si);
   var v=base(focusCell?'Green cover (NDVI)':'Green cover, mean NDVI of all cells'); v.tooltip.valueFormatter=function(x){return fmt(x,2)};
   v.series=[line('NDVI',ys.map(function(y){return agg(values(pick(y),'ndvi'),'mean')}),'#238443')];
-  charts.veg.setOption(v,true);
+  drawChart('veg',v);
 }
 function drawMatrix(){
-  // Find the extent with a loop: passing very many points to Math.min/max overflows the call stack
-  var x0=Infinity, x1=-Infinity, y0=Infinity, y1=-Infinity;
-  cells.forEach(function(f){polygons(f.geometry).forEach(function(p){p[0].forEach(function(c){
-    if(c[0]<x0) x0=c[0]; if(c[0]>x1) x1=c[0]; if(c[1]<y0) y0=c[1]; if(c[1]>y1) y1=c[1];
-  })})});
+  var b=extent(cells), x0=b[0], y0=b[1], x1=b[2], y1=b[3];
   // Narrow longitude to match latitude, then centre the shape in a sharp (2x) canvas
   var SIZE=260, PAD=14, sx=Math.cos((y0+y1)/2*Math.PI/180);
   var k=(SIZE-2*PAD)/Math.max((x1-x0)*sx, y1-y0), dx=(SIZE-(x1-x0)*sx*k)/2, dy=(SIZE-(y1-y0)*k)/2;
@@ -262,13 +271,13 @@ function markMatrix(){
 function title(t){return {text:t,left:0,top:0}}
 function drawDist(id,key,name,edges){
   var labels=['<'+edges[0]].concat(edges.slice(1).map(function(e,i){return edges[i]+'–'+e}),['≥'+edges[edges.length-1]]);
-  charts[id].setOption({title:title(name+' temperature (°C), % of cells'),legend:{top:24,left:0},tooltip:{trigger:'axis',axisPointer:{type:'shadow'},valueFormatter:function(v){return fmt(v,1)+'%'}},grid:{left:40,right:12,top:60,bottom:25},
+  drawChart(id,{title:title(name+' temperature (°C), % of cells'),legend:{top:24,left:0},tooltip:{trigger:'axis',axisPointer:{type:'shadow'},valueFormatter:function(v){return fmt(v,1)+'%'}},grid:{left:40,right:12,top:60,bottom:25},
     xAxis:{type:'category',data:labels},yAxis:{type:'value',axisLabel:{formatter:'{value}%'}},color:YEAR_COLOURS,
     series:DECADES.map(function(y){
       var v=values(rowsFor(y),key), n=labels.map(function(){return 0});
       v.forEach(function(x){n[edges.filter(function(e){return x>=e}).length]++});
       return {name:String(y),type:'bar',barMaxWidth:20,barGap:'10%',itemStyle:{borderRadius:[3,3,0,0]},data:n.map(function(c){return v.length?+(100*c/v.length).toFixed(1):null})};
-    })},true);
+    })});
 }
 function drawExtras(){
   // Five class edges around the city's own average, so the bins suit each place and season
@@ -278,15 +287,15 @@ function drawExtras(){
 }
 function drawScatter(year){
   [['scatter','d_mean','Day',DAY],['scatterN','n_mean','Night',NIGHT]].forEach(function(t){
-    charts[t[0]].setOption({title:title('Built-up share and '+t[2].toLowerCase()+' temperature, '+year),tooltip:{formatter:function(p){return 'Cell '+p.value[2]+'<br>Built-up '+fmt(p.value[0],0)+'%, '+fmt(p.value[1],1)+' °C'}},
+    drawChart(t[0],{title:title('Built-up share and '+t[2].toLowerCase()+' temperature, '+year),tooltip:{formatter:function(p){return 'Cell '+p.value[2]+'<br>Built-up '+fmt(p.value[0],0)+'%, '+fmt(p.value[1],1)+' °C'}},
       grid:{left:40,right:15,top:45,bottom:40},xAxis:{type:'value',max:100,name:'Built-up share (%)',nameLocation:'middle',nameGap:26},yAxis:{type:'value',scale:true,name:'°C'},
-      series:[{type:'scatter',symbolSize:8,color:t[3],itemStyle:{opacity:0.6},data:rowsFor(year).filter(function(r){return typeof r.built==='number'&&typeof r[t[1]]==='number'}).map(function(r){return [r.built,r[t[1]],r.cell_id]})}]},true);
+      series:[{type:'scatter',symbolSize:8,color:t[3],itemStyle:{opacity:0.6},data:rowsFor(year).filter(function(r){return typeof r.built==='number'&&typeof r[t[1]]==='number'}).map(function(r){return [r.built,r[t[1]],r.cell_id]})}]});
   });
 }
 function showCell(id){
   var f=findCell(id); if(!f) return;
   selectCell(id); go($('featured'));
-  map.flyTo({center:turf.centroid(f).geometry.coordinates,zoom:12.2,duration:calm?0:1200});
+  map.flyTo({center:centre(f),zoom:12.2,duration:calm?0:1200});
 }
 // Header cells with sort buttons; keys without a name are skipped
 function sortHead(keys,names,active,dir){
@@ -298,9 +307,13 @@ function sorter(k,dir){return function(a,b){
   return nx||ny ? nx-ny : (x>y?1:x<y?-1:0)*dir;
 }}
 function tableRows(){return rowsFor(nowYear()).filter(matches).sort(sorter(sortKey,sortDir))}
+// Only the first rows are drawn until the reader asks for all: Chennai has 582, redrawn for every year
+var ROWS=50, allRows=false;
 function drawTable(){
   function digits(c){return c==='score'||c==='built'||c==='built_chg'?0:/^nd/.test(c)?2:1}
-  var rows=tableRows(), COLS=columns();
+  var rows=tableRows(), COLS=columns(), total=rows.length;
+  if(!allRows) rows=rows.slice(0,ROWS);
+  $('more').hidden=total<=ROWS; $('more').textContent=allRows?'Show the first '+ROWS+' only':'Show all '+total+' cells';
   $('tableTitle').textContent='All 1 km cells, '+nowYear();
   $('table').innerHTML=sortHead(COLS,NAMES,sortKey,sortDir)+'<tbody>'+
     rows.map(function(r){return '<tr data-id="'+r.cell_id+'"'+(String(r.cell_id)===selected?' class="on"':'')+'><th scope="row">'+cellButton(r.cell_id)+'</th>'+COLS.slice(1).map(function(c){return '<td>'+(typeof r[c]==='number'?fmt(r[c],digits(c)):r[c]||'–')+'</td>'}).join('')+'</tr>'}).join('')+
@@ -318,7 +331,7 @@ function updateCity(year,key){
   drawMap(year,key); drawCell(); drawTable(); drawScatter(year); drawRanking(year); markMatrix();
 }
 
-/* ---------- State and district view ---------- */
+/* ---------- Overview of all corporations ---------- */
 function stateYears(){
   var s=new Set(); states.forEach(function(c){Object.keys(c.years).forEach(function(y){s.add(Number(y))})});
   return Array.from(s).sort();
@@ -336,9 +349,11 @@ function stateEntry(c,season){
     Object.keys(ready.years).forEach(function(y){var r=years[y]={}; summary.keys.forEach(function(k,i){r[k]=ready.years[y][i]})});
     return Promise.resolve(entry(ready.ref,years));
   }
+  // The summary covers every file there is, so a corporation it leaves out has no data this season
+  if(!ready && sameSettings() && summary.seasons[season]) return Promise.resolve(null);
   return cityFile(s,season).then(function(d){
     if(!d || !d.features.length) return null;
-    var kept=clip(d.features,c); addBuiltChange(kept);
+    var kept=clipCells(d.features,c); addBuiltChange(kept);
     var rows=kept.map(function(f){return f.properties}), ref=setReference(rows,s), by={}, years={}; steadyAir(rows);
     rows.forEach(function(p){(by[p.year]=by[p.year]||[]).push(p)});
     Object.keys(by).forEach(function(y){
@@ -359,17 +374,25 @@ function fitState(){
     else{L[2]=Math.max(1,Math.ceil(Math.max(Math.abs(lo),Math.abs(hi))*2)/2); L[1]=-L[2]}
   });
 }
+// Pointing at a corporation in the ranking marks it on the map
+var pointed=null, drawPlaces=function(){};
+function point(s){if(s!==pointed && mode==='state'){pointed=s; drawPlaces()}}
 function updateState(year,key){
-  var L=LAYERS[key], place=district?district.label+' district':'the corporations';
+  var L=LAYERS[key];
   var rows=states.map(function(c){return Object.assign({slug:c.slug,name:c.name,ref:c.ref,feature:c.feature},c.years[year])});
-  var missing=inDistrict().filter(function(c){return !states.some(function(s){return s.slug===c.properties.slug})})
+  var missing=corps.filter(function(c){return !states.some(function(s){return s.slug===c.properties.slug})})
     .map(function(c){return {slug:c.properties.slug,name:c.properties.name,feature:c}});
   var all=rows.concat(missing);
-  function props(r){return {slug:r.slug,name:r.name,fill:typeof r[key]==='number'?colour(r[key],L):'#ffffff',text:unit(r[key],key)+(typeof r[key]==='number'?', '+year:' for this season')}}
-  setData('state',{type:'FeatureCollection',features:all.map(function(r){return {type:'Feature',geometry:r.feature.geometry,properties:props(r)}})});
-  setData('dots',{type:'FeatureCollection',features:all.map(function(r){return {type:'Feature',geometry:turf.centroid(r.feature).geometry,properties:props(r)}})});
+  function props(r){return {slug:r.slug,name:r.name,on:r.slug===pointed,fill:typeof r[key]==='number'?colour(r[key],L):'#ffffff',text:unit(r[key],key)+(typeof r[key]==='number'?', '+year:' for this season')}}
+  drawPlaces=function(){
+    setData('state',{type:'FeatureCollection',features:all.map(function(r){return {type:'Feature',geometry:r.feature.geometry,properties:props(r)}})});
+    // The dot under the pointer goes last, so it is on top
+    setData('dots',{type:'FeatureCollection',features:all.slice().sort(function(a,b){return (a.slug===pointed)-(b.slug===pointed)})
+      .map(function(r){return {type:'Feature',geometry:{type:'Point',coordinates:centre(r.feature)},properties:props(r)}})});
+  };
+  drawPlaces();
   var noRef=rows.filter(function(r){return r.ref==='none'}).map(function(r){return r.name});
-  drawLegend(key,{none:0,place:place,notes:all.length>values(all,key).length?['White dots have no value here'+(key.indexOf('suhi')===0&&noRef.length?' because the corporation has too little low-built land to compare with':'')+'.'].concat(airNote(key,rows)):[]});
+  drawLegend(key,{none:0,notes:all.length>values(all,key).length?['White dots have no value here'+(key.indexOf('suhi')===0&&noRef.length?' because the corporation has too little low-built land to compare with':'')+'.'].concat(airNote(key,rows)):[]});
   $('rankTitle').textContent=L[0]+', '+year;
   $('rank').innerHTML=all.sort(sorter(key,-1)).map(function(r,i){
     var v=r[key], has=typeof v==='number', at=has?Math.max(0,Math.min(100,100*(v-L[1])/(L[2]-L[1]))):0;
@@ -386,7 +409,7 @@ function slug(n){return String(n).toLowerCase().replace(/[^a-z0-9]+/g,'_')}
 function json(url){if(!files[url]) files[url]=fetch(url).then(function(r){return r.ok?r.json():null})
   .catch(function(e){console.warn('Could not load '+url,e); delete files[url]; return null}); return files[url]}
 // One corporation and season, from data/city/ (made by tools/build_cells.py, which explains the format)
-function cityFile(s,season){return json('data/city/'+s+'_'+season+'.json').then(function(d){return d&&unpack(d)})}
+function cityFile(s,season){return json(LEVEL.cells+s+'_'+season+'.json').then(function(d){return d&&unpack(d)})}
 // The outline of a 1 km cell follows from its id: column and row of the MODIS sinusoidal grid, 120 cells per degree
 function cellShape(id){
   var c=id.split(',').map(Number);
@@ -404,27 +427,6 @@ function unpack(d){
     out.push({type:'Feature',geometry:shapes[c],properties:p});
   })});
   return {type:'FeatureCollection',features:out};
-}
-// Trim each square to the corporation boundary (display only; values are for the whole 1 km pixel)
-// Collect polygon parts from any geometry type, including GeometryCollection
-function polygons(g){
-  if(!g) return [];
-  if(g.type==='Polygon') return [g.coordinates];
-  if(g.type==='MultiPolygon') return g.coordinates;
-  return g.type==='GeometryCollection' ? [].concat.apply([],g.geometries.map(polygons)) : [];
-}
-function clip(features,edge){
-  var parts=polygons(edge.geometry), done={};
-  if(!parts.length) return features;
-  try{
-    var area=turf.multiPolygon(parts);
-    var out=features.map(function(f){
-      var id=f.properties.cell_id;
-      if(!(id in done)) done[id]=turf.intersect(turf.feature(f.geometry),area);
-      return done[id] && {type:'Feature',geometry:done[id].geometry,properties:f.properties};
-    }).filter(Boolean);
-    return out.length ? out : features;
-  }catch(e){console.warn('Boundary trimming skipped:',e); return features}
 }
 function view(m){
   mode=m;
@@ -454,8 +456,7 @@ var request=0, wantYear=null;
 function load(){
   var s=$('place').value, mine=++request, season=$('season').value;
   busy(true,'Loading…'); stop(); tip.remove();
-  selected=null; focusCell=false; $('q').value=''; $('cls').value='All cells';
-  setData('district',district?district.feature:empty);
+  selected=null; focusCell=false; allRows=false; $('q').value=''; $('cls').value='All cells';
   // The rural reference is optional: without it the atlas uses low-built cells inside the boundary
   var inputs=loadRural(season).then(function(r){if(mine===request) rural=r});
   var job=inputs.then(function(){if(mine===request) return s==='all' ? openState(season,mine) : openCity(s,season,mine)});
@@ -464,25 +465,28 @@ function load(){
 }
 function openCity(s,season,mine){
   var edge=corps.find(function(c){return c.properties.slug===s});
-  $('mapTitle').textContent=edge.properties.name; setData('edge',edge); fit(edge);
+  $('mapTitle').textContent=edge.properties.name; setData('edge',edge); fit([edge]);
   return cityFile(s,season).then(function(data){
     if(mine!==request) return;
     if(!data || !data.features.length) return noData(edge.properties.name,s);
     $('status').textContent='';
-    boundary=edge; cells=clip(data.features,edge);
+    boundary=edge; cells=clipCells(data.features,edge);
     view('city');
     addBuiltChange(cells); prepareCells(cells,s); steadyAir(cells.map(function(f){return f.properties})); ['d_mean','n_mean','a_max','a_min'].forEach(function(k){LAYERS[k][3]=HEAT_RAMP}); fitRange();
     setYears(yearList());
-    Object.values(charts).forEach(function(c){c.resize()});
-    drawCharts(); drawExtras(); drawMatrix(); drawDecades(); drawBands(); drawEntropy(cells,edge);
+    drawMatrix(); drawDecades(); drawEntropy(cells,edge); cityCharts();
+    loadCharts().then(function(){if(mine===request && mode==='city') cityCharts()},function(){
+      if(mine===request) $('status').textContent='The charts could not be loaded. The map and tables still work. Reload the page to try again.'});
     $('refNote').textContent=referenceText();
   });
 }
+function cityCharts(){
+  Object.values(charts).forEach(function(c){c.resize()});
+  drawCharts(); drawExtras(); drawBands(); drawScatter(nowYear());
+}
 function openState(season,mine){
-  var list=inDistrict();
-  $('mapTitle').textContent=district?district.label+' district':'Tamil Nadu'; setData('edge',empty);
-  fit(district?district.feature:districts.length?{type:'FeatureCollection',features:districts.map(function(d){return d.feature})}:{type:'FeatureCollection',features:corps});
-  if(!list.length){cells=[]; view('none'); $('status').textContent='No city corporation lies in '+district.label+' district. Please pick another district.'; return}
+  var list=corps; pointed=null;
+  $('mapTitle').textContent=allName(); setData('edge',empty); fit(corps);
   return Promise.all(list.map(function(c){return stateEntry(c,season)})).then(function(got){
     if(mine!==request) return;
     states=got.filter(Boolean); cells=[];
@@ -497,6 +501,7 @@ function update(){
   $('yearNow').textContent=year; $('year').setAttribute('aria-valuetext',year);
   markPill(); writeUrl();
   $('layerName').textContent=LAYERS[key][0]+', '+SEASONS[$('season').value]+', '+year+'.'; $('layerText').textContent=LAYERS[key][4];
+  document.title=(mode==='city'?boundary.properties.name+', ':'')+SEASONS[$('season').value].split(' (')[0]+' '+year+' · Urban Heat Island Mapping';
   if(mode==='city') updateCity(year,key); else if(mode==='state') updateState(year,key);
 }
 
@@ -508,52 +513,35 @@ function corpName(p,i){
   console.warn('Corporation without a name, feature '+(i+1),p);
   return 'Unnamed '+(i+1);
 }
-function inDistrict(){
-  if(!district) return corps;
-  return corps.filter(function(c){return turf.booleanPointInPolygon(turf.centroid(c),district.feature)});
-}
-function fillPlaces(){
-  var list=inDistrict();
-  options($('place'),[['all',district?'All in district':'All Tamil Nadu']].concat(list.map(function(c){return [c.properties.slug,c.properties.name]})));
-  if(district && list.length===1) $('place').value=list[0].properties.slug;
-}
-function openPlace(s){$('place').value=s; load(); if($('featured').getBoundingClientRect().top<0) go($('featured'))}
-// Find the property that holds the district name, whatever the source file calls it
-function nameKey(features){
-  var p=features[0].properties, keys=Object.keys(p).filter(function(k){return typeof p[k]==='string'});
-  function unique(k){return new Set(features.map(function(f){return f.properties[k]})).size}
-  var named=keys.filter(function(k){return /dist/i.test(k)});
-  if(!named.length) named=keys.filter(function(k){return /name/i.test(k)});
-  return (named.length?named:keys).sort(function(a,b){return unique(b)-unique(a)})[0];
+function allName(){return 'All '+corps.length+' '+LEVEL.many}
+function openPlace(s){
+  $('place').value=s; load();
+  $('mapTitle').focus({preventScroll:true});      // the control that was used may be gone in the new view
+  if($('featured').getBoundingClientRect().top<0) go($('featured'));
 }
 
 /* ---------- Link to the current view ---------- */
 var lastUrl=null;
 function writeUrl(){
   var q=new URLSearchParams();
-  if(district) q.set('district',district.label);
   ['place','season','year','layer'].forEach(function(k){q.set(k,$(k).value)});
-  var now='?'+q, place=[$('place').value,$('season').value,district&&district.label].join();
+  var now='?'+q, place=[$('place').value,$('season').value].join();
   if(now===location.search){lastUrl=place; return}
   // A new place or season is a step for the Back button; a new year or layer is not
   history[lastUrl!==null && lastUrl!==place?'pushState':'replaceState'](null,'',now); lastUrl=place;
 }
 function readUrl(){
   var q=new URLSearchParams(location.search);
-  district=districts.find(function(d){return d.label===q.get('district')})||null;
-  $('district').value=district?districts.indexOf(district):'';
-  fillPlaces();
-  if(q.get('place')==='all' || corps.some(function(c){return c.properties.slug===q.get('place')})){
-    $('place').value=q.get('place'); if(!$('place').value){district=null; $('district').value=''; fillPlaces(); $('place').value=q.get('place')}
-  }
+  var known=corps.some(function(c){return c.properties.slug===q.get('place')});
+  $('place').value=known?q.get('place'):'all';
   if(SEASONS[q.get('season')]) $('season').value=q.get('season');
   if(LAYERS[q.get('layer')]) $('layer').value=q.get('layer');
   wantYear=/^\d{4}$/.test(q.get('year')||'')?Number(q.get('year')):null;
   lastUrl=null;
 }
 window.onpopstate=function(){   // also fires for section links, which leave the search part alone
-  var place=$('place').value, q=new URLSearchParams(location.search);
-  if(q.get('place')!==place || q.get('season')!==$('season').value || (q.get('district')||'')!==(district?district.label:'')){readUrl(); load()}
+  var q=new URLSearchParams(location.search);
+  if(q.get('place')!==$('place').value || q.get('season')!==$('season').value){readUrl(); load()}
 };
 
 /* ---------- Controls ---------- */
@@ -567,10 +555,8 @@ function markPill(){$('pills').querySelectorAll('button').forEach(function(b){va
 function setLayer(k){$('layer').value=k}
 function setYear(y){$('year').value=y; update()}
 function stop(){if(timer){clearInterval(timer); timer=null; $('play').firstChild.textContent='▶'; $('play').setAttribute('aria-label','Play through the years')}}
-if(window.lucide) lucide.createIcons();
 $('pills').onclick=function(e){var k=e.target.dataset.k; if(k){setLayer(k); update()}};
 $('place').onchange=$('season').onchange=load;
-$('district').onchange=function(){district=this.value===''?null:districts[Number(this.value)]; fillPlaces(); load()};
 $('year').oninput=function(){stop(); update()};
 ['layer','scale','shape','cls'].forEach(function(id){$(id).onchange=update}); $('q').oninput=update;
 $('method').onchange=function(){classify(cells.map(function(f){return f.properties})); drawDecades(); update()};
@@ -583,7 +569,12 @@ $('play').onclick=function(){
   this.firstChild.textContent='❚❚'; this.setAttribute('aria-label','Pause');
   timer=setInterval(function(){var r=$('year'); setYear(r.value===r.max?r.min:Number(r.value)+1)},1000);
 };
+$('legend').onclick=function(e){if(e.target.dataset.year){stop(); setYear(e.target.dataset.year)}};
 $('status').onclick=function(e){var k=e.target.dataset.season; if(k){$('season').value=k; load()}};
+$('back').onclick=function(){openPlace('all')};
+function pointAt(e){var b=e.target.closest('button'); if(b) point(b.dataset.s)}
+$('rank').onmouseover=pointAt; $('rank').addEventListener('focusin',pointAt); $('rank').onmouseleave=function(){point(null)};
+$('rank').addEventListener('focusout',function(){point(null)});
 $('rank').onclick=function(e){var b=e.target.closest('button'); if(b) openPlace(b.dataset.s)};
 function tableClick(id,attr,open,sort){$(id).onclick=function(e){
   var h=e.target.closest('thead button'); if(h) return sort && sort(h.dataset.k);
@@ -593,6 +584,7 @@ function refocus(id,k){var b=$(id).querySelector('thead button[data-k="'+k+'"]')
 tableClick('priority','data-id',showCell);
 tableClick('table','data-id',showCell,function(k){sortDir=k===sortKey?-sortDir:-1; sortKey=k; drawTable(); refocus('table',k)});
 tableClick('compareTable','data-s',openPlace,function(k){stateDir=k===stateSort?-stateDir:k==='name'?1:-1; stateSort=k; updateState(nowYear(),$('layer').value); refocus('compareTable',k)});
+$('more').onclick=function(){allRows=!allRows; drawTable(); if(!allRows) go($('cellSec'))};
 $('csv').onclick=function(){
   var COLS=columns(), text=[COLS.join(',')].concat(tableRows().map(function(r){return COLS.map(function(c){return '"'+(r[c]===undefined||r[c]===null?'':r[c])+'"'}).join(',')})).join('\n');
   var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));
@@ -614,27 +606,25 @@ var seen=new IntersectionObserver(function(list){list.forEach(function(e){
   if(!e.isIntersecting) return;
   document.querySelectorAll('#jump a').forEach(function(a){
     var on=a.hash==='#'+e.target.id; a.classList.toggle('on',on);
-    if(on) a.setAttribute('aria-current','true'); else a.removeAttribute('aria-current');
+    if(on){a.setAttribute('aria-current','true'); $('jump').scrollTo({left:a.offsetLeft-40,behavior:calm?'auto':'smooth'})} else a.removeAttribute('aria-current');
   });
 })},{rootMargin:'-30% 0px -65% 0px'});
 document.querySelectorAll('#jump a').forEach(function(a){seen.observe($(a.hash.slice(1)))});
 
 /* ---------- Start ---------- */
 busy(true); view('none');
-Promise.all([json('data/corporations.geojson'),json('data/summary.json'),
-  json('data/districts_light.json').then(function(d){return d||json('data/districts.geojson')})]).then(function(got){
+function firstOf(urls){return urls.reduce(function(job,url){return job.then(function(d){return d||json(url)})},Promise.resolve(null))}
+Promise.all([firstOf(LEVEL.boundaries),json(LEVEL.summary)]).then(function(got){
   var d=got[0]; summary=got[1];
   if(!d){busy(false,'The atlas data could not be loaded. Please reload the page.'); return}
   corps=d.features.filter(function(c){return c.geometry});
-  corps.forEach(function(c,i){c.properties=c.properties||{}; c.properties.name=corpName(c.properties,i); c.properties.slug=slug(c.properties.name)});
+  corps.forEach(function(c,i){
+    var n=corpName(c.properties||{},i), s=slug(n);
+    c.properties={slug:s,name:LEVEL.names[s]||n};
+  });
   corps.sort(function(a,b){return a.properties.name.localeCompare(b.properties.name)});
-  if(got[2] && got[2].features.length){
-    var key=nameKey(got[2].features);
-    districts=got[2].features.filter(function(f){return f.geometry && f.properties[key]})
-      .map(function(f){return {label:String(f.properties[key]),feature:f}})
-      .sort(function(a,b){return a.label.localeCompare(b.label)});
-    options($('district'),[['','All districts']].concat(districts.map(function(x,i){return [i,x.label]})));
-    setData('districts',got[2]);
-  }
-  readUrl(); load();
+  options($('place'),[['all',allName()]].concat(corps.map(function(c){return [c.properties.slug,c.properties.name]})));
+  readUrl();
+  // On the overview, fetch the chart library once the page is quiet, so opening a corporation is quick
+  load().then(function(){if(mode==='state') (window.requestIdleCallback||setTimeout)(function(){loadCharts().catch(function(){})})});
 });

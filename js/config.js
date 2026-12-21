@@ -1,3 +1,13 @@
+// The areas the atlas covers. The rest of the code asks LEVEL for file places and names, so a district level
+// can be added here later (see README, Adding districts later).
+var LEVELS = {
+  corporation:{one:'corporation', many:'corporations',
+    boundaries:['data/corporations_light.json','data/corporations.geojson'],   // the second is used if the first is missing
+    summary:'data/summary.json', cells:'data/city/', rural:'data/rural/',
+    names:{tanjavur:'Thanjavur'}}      // spellings to show instead of those in the boundary file, by file name
+};
+var LEVEL = LEVELS.corporation;
+
 // Season keys must match the GEE export script
 var SEASONS = {summer:'Summer (Mar–May)', annual:'Annual (Jan–Dec)', winter:'Winter (Jan–Feb)',
   sw_monsoon:'SW monsoon (Jun–Sep)', ne_monsoon:'NE monsoon (Oct–Dec)'};

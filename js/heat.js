@@ -79,9 +79,11 @@ function referenceText(){
   return 'Heat island intensity is not available here yet. Only '+reference.count+' cells inside the boundary are under '+HEAT.refBuilt+'% built-up, so a rural reference from outside the corporation is needed.';
 }
 
-// data/rural/rural_<season>.csv from gee/rural_reference.js, read into rural[slug][year]
+// data/rural/rural_<season>.csv from gee/rural_reference.js, read into rural[slug][year].
+// data/summary.json lists the seasons that have this file, so the page does not ask for missing ones.
 function loadRural(season){
-  return fetch('data/rural/rural_'+season+'.csv').then(function(r){return r.ok?r.text():''}).catch(function(){return ''}).then(function(t){
+  if(summary && summary.rural && summary.rural.indexOf(season)<0) return Promise.resolve({});
+  return fetch(LEVEL.rural+'rural_'+season+'.csv').then(function(r){return r.ok?r.text():''}).catch(function(){return ''}).then(function(t){
     var lines=t.trim().split(/\r?\n/), head=lines[0].split(','), out={};
     if(head.indexOf('slug')<0) return out;      // missing file, or a host's "not found" page
     lines.slice(1).forEach(function(l){

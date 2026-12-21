@@ -5,25 +5,32 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Surface heat islands, built-up area and vegetation in the 21 city corporations of Tamil Nadu, 2000 to 2025, on a 1 km grid.">
 <title>Urban Heat Island Mapping</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
-<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"></script>
-<link rel="stylesheet" href="css/style.css?v=10">
+<meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="https://athithiyanmr.github.io/urban-heat-island-mapping/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Urban Heat Island Mapping">
+<meta property="og:description" content="Surface heat islands, built-up area and vegetation in the 21 city corporations of Tamil Nadu, 2000 to 2025.">
+<meta property="og:url" content="https://athithiyanmr.github.io/urban-heat-island-mapping/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231d1d1f'/%3E%3Ccircle cx='12' cy='12' r='5' fill='%23fc8d59'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://server.arcgisonline.com">
+<link rel="preload" href="data/corporations_light.json" as="fetch" crossorigin>
+<link rel="preload" href="data/summary.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="anonymous" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V">
+<script defer src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin="anonymous" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj"></script>
+<link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
 <a class="skip" href="#featured">Skip to the map</a>
 <header>
-  <div class="brand"><span class="logo"><i data-lucide="thermometer-sun"></i></span><div><h1>Urban Heat Island Mapping</h1></div></div>
+  <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9a4 4 0 0 0-2 7.5M12 3v2M6.6 18.4l-1.4 1.4M20 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0ZM4 13H2M6.34 7.34 4.93 5.93"/></svg></span><div><h1>Urban Heat Island Mapping</h1></div></div>
   <div class="filters" role="group" aria-label="Choose place and time">
-    <label>District<select id="district"><option value="">All districts</option></select></label>
     <label>Corporation<select id="place"></select></label>
     <label>Season<select id="season"></select></label>
     <div class="year"><label for="year">Year <output id="yearNow" for="year"></output></label>
       <div><button id="play" aria-label="Play through the years"><span aria-hidden="true">▶</span></button><input type="range" id="year" min="2000" max="2025" step="1" value="2025"></div></div>
   </div>
 </header>
+<noscript><p style="padding:20px">This atlas needs JavaScript to draw its maps and charts.</p></noscript>
 <nav id="jump" aria-label="Page sections">
   <a href="#featured">Map</a>
   <a class="state" href="#compare">Compare corporations</a>
@@ -41,7 +48,8 @@
   <div id="status" role="status"></div>
   <div class="stage">
     <section id="featured" aria-labelledby="mapTitle">
-      <h2 id="mapTitle">Tamil Nadu</h2>
+      <button id="back" class="link city" type="button" hidden>← All corporations</button>
+      <h2 id="mapTitle" tabindex="-1">All corporations</h2>
       <p class="lead"><b id="layerName"></b> <span id="layerText"></span></p>
       <label class="layerpick">Map layer<select id="layer"></select></label>
       <div id="pills" role="group" aria-label="Map layer"></div>
@@ -57,9 +65,9 @@
         </div></details>
     </section>
     <aside>
-      <section class="state" id="rankSec" aria-labelledby="rankTitle"><h2 id="rankTitle">Ranking</h2><p class="lead">Select a corporation to open it.</p><ol id="rank"></ol></section>
+      <section class="state" id="rankSec" aria-labelledby="rankTitle"><h2 id="rankTitle">Ranking</h2><p class="lead">Select a corporation here or on the map to open it.</p><ol id="rank"></ol></section>
       <section class="city" aria-labelledby="figTitle"><h2 id="figTitle">Key figures</h2>
-        <table class="figures"><thead><tr><td></td><th scope="col"><i data-lucide="sun"></i>Day</th><th scope="col"><i data-lucide="moon"></i>Night</th></tr></thead><tbody>
+        <table class="figures"><thead><tr><td></td><th scope="col"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>Day</th><th scope="col"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>Night</th></tr></thead><tbody>
           <tr><th scope="row">Average surface temperature</th><td id="kDay">–</td><td id="kNight">–</td></tr>
           <tr id="airRow" hidden><th scope="row">Average air temperature (day high, night low)</th><td id="kAirD">–</td><td id="kAirN">–</td></tr>
           <tr><th scope="row">Heat island intensity</th><td id="kSuhiD">–</td><td id="kSuhiN">–</td></tr></tbody></table>
@@ -71,13 +79,13 @@
     </aside>
   </div>
   <section id="compare" class="state"><h2 id="compareTitle">Compare corporations</h2><p class="lead">Averages over each corporation’s 1 km cells. Select a heading to sort.</p>
-    <div class="scrollx"><table id="compareTable"></table></div><p class="lead" id="rankNote"></p></section>
+    <div class="scrollx pin" tabindex="0" role="region" aria-labelledby="compareTitle"><table id="compareTable"></table></div><p class="lead" id="rankNote"></p></section>
   <section id="trends" class="city"><div class="head"><h2 id="trendTitle">Trends since 2000</h2>
       <label class="inline">Statistic<select id="stat"><option value="mean">Mean</option><option value="median">Median</option><option value="max">Maximum</option></select></label></div>
     <div class="two"><div id="trend"></div><div id="suhi"></div><div id="diff"></div><div id="veg"></div></div>
     <div id="airBox" hidden><div id="air"></div><p class="lead">Air temperature is a 1 km estimate for 2003 to 2024. Averages use only the cells that have a value in every one of these years.</p></div>
     <p class="lead">Compare from 2003 onward. The Aqua satellite joined in mid-2002, so 2000–2002 (shaded) rest mostly on Terra, which passes at different hours. Night values in those years read higher for that reason.</p></section>
-  <section id="timemaps" class="city"><h2>Maps through time</h2><p class="lead">Select a small map to open it in the main map. Each row uses one colour scale.</p><div class="scrollx"><div id="matrix"></div></div></section>
+  <section id="timemaps" class="city"><h2>Maps through time</h2><p class="lead">Select a small map to open it in the main map. Each row uses one colour scale.</p><div class="scrollx" tabindex="0" role="region" aria-label="Small maps by year"><div id="matrix"></div></div></section>
   <section id="decadeSec" class="city"><h2>Two decades of change</h2><div class="scrollx"><table id="decades"></table></div>
     <p class="lead">Built-up cover comes from GLC-FCS30D up to 2022 and from Dynamic World after that, so part of the change to 2025 may come from the change of source.</p>
     <h3>How evenly built-up land is spread (Shannon’s entropy)</h3><div class="scrollx"><table id="entropy"></table></div>
@@ -88,9 +96,9 @@
     <div class="two"><div id="distD"></div><div id="distN"></div><div id="scatter"></div><div id="scatterN"></div></div></section>
   <section id="prioritySec" class="city"><div class="head"><h2 id="priorityTitle">Ten priority cells</h2>
       <label class="inline">Rank by<select id="rankBy"><option value="score">Heat score</option><option value="n_mean">Night temperature</option><option value="d_mean">Day temperature</option></select></label></div>
-    <div class="scrollx"><table id="priority"></table></div></section>
+    <div class="scrollx pin" tabindex="0" role="region" aria-labelledby="priorityTitle"><table id="priority"></table></div></section>
   <section id="cellSec" class="city"><div class="head"><h2 id="tableTitle">All 1 km cells</h2><button id="csv">Download CSV</button></div>
-    <div class="scroll" tabindex="0" role="region" aria-labelledby="tableTitle"><table id="table"></table></div></section>
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="tableTitle"><table id="table"></table></div><button id="more" type="button" hidden></button></section>
   <section id="methods"><details><summary><h2>Methods and sources</h2></summary>
     <!-- The Chennai numbers below are fixed text: summer 2024, read from the atlas on 2026-12-21. Check them again after adding data/rural/ or new Chennai cells, or after changing HEAT in js/heat.js. -->
     <h3>Heat island mapping in plain words, with Chennai as the example</h3>
@@ -125,21 +133,22 @@
 (function(){
   var box=document.getElementById('status');
   box.textContent='Loading corporation data…';
-  function report(msg){box.textContent='Error: '+msg}
+  function report(msg){box.textContent=msg+' Please reload the page. If it happens again, check your internet connection.'}
+  // Technical details go to the browser console, where the browser already lists them
   window.addEventListener('error',function(e){
-    if(e.target && e.target.src) report('could not load '+e.target.src);
-    else if(e.message) report(e.message+' ('+String(e.filename).split('/').pop()+' line '+e.lineno+')');
+    if(e.target && e.target.tagName==='SCRIPT') report('Part of the atlas could not be loaded.');
+    else if(e.message && String(e.filename).indexOf(location.origin)===0) report('Something went wrong in the atlas.');
   },true);
-  window.addEventListener('unhandledrejection',function(e){report(String(e.reason && e.reason.stack || e.reason))});
+  window.addEventListener('unhandledrejection',function(){report('Something went wrong in the atlas.')});
   setTimeout(function(){
     if(box.textContent==='Loading corporation data…') box.textContent='The atlas data is taking a long time to load. Please reload the page.';
   },10000);
 })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
-<script src="js/config.js?v=6"></script>
-<script src="js/lod1.js?v=20"></script>
-<script src="js/heat.js?v=2"></script>
-<script src="js/app.js?v=23"></script>
+<script defer src="js/config.js?v=7"></script>
+<script defer src="js/geo.js?v=1"></script>
+<script defer src="js/lod1.js?v=21"></script>
+<script defer src="js/heat.js?v=3"></script>
+<script defer src="js/app.js?v=24"></script>
 </body>
 </html>

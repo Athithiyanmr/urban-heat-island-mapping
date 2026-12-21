@@ -1,13 +1,15 @@
 """Small files that make the atlas load fast.
 
-Writes data/city/ (see build_cells.py), data/summary.json (one average per corporation, season and year) and
-data/districts_light.json (district outlines with fewer points).
+Writes data/city/ (see build_cells.py), data/summary.json (one average per corporation, season and year, and
+the seasons that have a rural reference file) and data/corporations_light.json (the boundaries, rounded to 1 m).
+It also writes data/districts_light.json (district outlines with fewer points), which the atlas does not load
+now. It is kept for a later district level.
 Run again after adding or replacing a file in data/cells/, data/rural/ or data/air/, or after changing
 refYear, refBuilt or refMin in js/heat.js. Needs Python 3 and shapely 2:
 
     python3 tools/build_summary.py
 
-The rules are the same as in js/heat.js and js/lod1.js. The atlas needs data/city/. It works without the other two, only slower.
+The rules are the same as in js/heat.js and js/lod1.js. The atlas needs data/city/. It works without the others, only slower.
 """
 import csv, json, os, re
 import shapely
@@ -107,14 +109,32 @@ def summarise(features, edge, ring):
     return {'ref': kind, 'years': out}
 
 
+def rounded(c):
+    """Coordinates to 5 decimals, about 1 m, without repeated points."""
+    if isinstance(c[0], (int, float)):
+        return [round(c[0], 5), round(c[1], 5)]
+    out = [rounded(x) for x in c]
+    if isinstance(out[0][0], (int, float)):
+        out = [p for i, p in enumerate(out) if i == 0 or p != out[i - 1]]
+    return out
+
+
+def light_corporations():
+    save({'type': 'FeatureCollection', 'features': [
+        {'type': 'Feature', 'properties': {'Corporatio': f['properties']['Corporatio']},
+         'geometry': {'type': f['geometry']['type'], 'coordinates': rounded(f['geometry']['coordinates'])}}
+        for f in load('data', 'corporations.geojson')['features'] if f['geometry']]}, 'data', 'corporations_light.json')
+
+
 def main():
     build_cells.main()
+    light_corporations()
     edges = {}
     for f in load('data', 'corporations.geojson')['features']:
         if f['geometry']:
             slug = re.sub('[^a-z0-9]+', '_', f['properties']['Corporatio'].lower())
             edges[slug] = shapely.make_valid(shape(f['geometry']))
-    out = {'keys': KEYS, 'settings': REF, 'seasons': {}}
+    out = {'keys': KEYS, 'settings': REF, 'rural': [s for s in SEASONS if rural(s)], 'seasons': {}}
     for season in SEASONS:
         rings, done = rural(season), {}
         for slug, edge in edges.items():
@@ -137,4 +157,5 @@ def main():
          'geometry': json.loads(shapely.to_geojson(g))} for f, g in zip(features, light)]}, 'data', 'districts_light.json')
 
 
-main()
+if __name__ == '__main__':
+    main()

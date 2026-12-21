@@ -1,5 +1,5 @@
 // LOD 1 assessment: 1 km surface temperature, built-up cover and decadal change.
-// Uses the globals from app.js (cells, rowsFor, values, agg, fmt).
+// Uses the globals from app.js (cells, rowsFor, values, agg, fmt, drawChart) and geo.js.
 var DECADES = [2005, 2015, 2025];
 
 // Fixed 2 °C bands, the same for every corporation, season and year
@@ -18,7 +18,7 @@ function prepareCells(features,slug){
   var area={}, rows=features.map(function(f){return f.properties});
   features.forEach(function(f){
     var p=f.properties, id=p.cell_id;
-    if(!(id in area)) area[id]=turf.area(f)/1e6;
+    if(!(id in area)) area[id]=areaKm2(f);
     p.area=area[id];
   });
   reference=setReference(rows,slug);
@@ -37,23 +37,23 @@ function drawBands(){
     });
     html+='<thead><tr><th scope="col">'+t[1]+' °C</th>'+DECADES.map(function(y){return '<th scope="col">'+y+' (% of area)</th>'}).join('')+'</tr></thead><tbody>'+
       labels.map(function(l,i){return '<tr><th scope="row">'+l+'</th>'+cols.map(function(c){return '<td>'+fmt(c[i],1)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody>';
-    charts[t[2]].setOption({title:title(t[1]+' surface temperature (°C), % of area'),legend:{top:24,left:0,itemWidth:12,itemHeight:12,itemGap:10},
+    drawChart(t[2],{title:title(t[1]+' surface temperature (°C), % of area'),legend:{top:24,left:0,itemWidth:12,itemHeight:12,itemGap:10},
       tooltip:{trigger:'axis',axisPointer:{type:'shadow'},valueFormatter:function(v){return fmt(v,1)+'%'}},
       grid:{left:45,right:20,top:75,bottom:25},xAxis:{type:'value',max:100,axisLabel:{formatter:'{value}%'},splitLine:{show:false}},
       yAxis:{type:'category',inverse:true,data:DECADES.map(String),axisTick:{show:false},axisLine:{show:false}},
       series:labels.map(function(l,i){return {name:l,type:'bar',stack:'a',barWidth:24,color:bandColour(i,key),
-        itemStyle:{borderColor:'#fff',borderWidth:1},data:cols.map(function(c){return c[i]})}})},true);
+        itemStyle:{borderColor:'#fff',borderWidth:1},data:cols.map(function(c){return c[i]})}})});
   });
   document.getElementById('bands').innerHTML=html;
 }
 
 // Shannon's relative entropy of built-up density across 8 directions from the boundary centre
 function drawEntropy(features,edge){
-  var centre=turf.centroid(edge).geometry.coordinates, shrink=Math.cos(centre[1]*Math.PI/180), sector={};
+  var mid=pointMean(edge), shrink=Math.cos(mid[1]*Math.PI/180), sector={};
   features.forEach(function(f){
     var id=f.properties.cell_id; if(id in sector) return;
-    var c=turf.centroid(f).geometry.coordinates;
-    var angle=Math.atan2((c[0]-centre[0])*shrink, c[1]-centre[1]);
+    var c=pointMean(f);
+    var angle=Math.atan2((c[0]-mid[0])*shrink, c[1]-mid[1]);
     sector[id]=Math.floor((angle+2*Math.PI)%(2*Math.PI)/(Math.PI/4));
   });
   var years=yearList().filter(function(y){return y%5===0});
