@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Surface heat islands, built-up area and vegetation in the 21 city corporations of Tamil Nadu, 2000 to 2025, on a 1 km grid.">
+<title>Urban Heat Island Mapping</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"></script>
+<link rel="stylesheet" href="css/style.css?v=10">
+</head>
+<body>
+<a class="skip" href="#featured">Skip to the map</a>
+<header>
+  <div class="brand"><span class="logo"><i data-lucide="thermometer-sun"></i></span><div><h1>Urban Heat Island Mapping</h1></div></div>
+  <div class="filters" role="group" aria-label="Choose place and time">
+    <label>District<select id="district"><option value="">All districts</option></select></label>
+    <label>Corporation<select id="place"></select></label>
+    <label>Season<select id="season"></select></label>
+    <div class="year"><label for="year">Year <output id="yearNow" for="year"></output></label>
+      <div><button id="play" aria-label="Play through the years"><span aria-hidden="true">▶</span></button><input type="range" id="year" min="2000" max="2025" step="1" value="2025"></div></div>
+  </div>
+</header>
+<nav id="jump" aria-label="Page sections">
+  <a href="#featured">Map</a>
+  <a class="state" href="#compare">Compare corporations</a>
+  <a class="city" href="#trends">Trends</a>
+  <a class="city" href="#timemaps">Maps through time</a>
+  <a class="city" href="#decadeSec">Two decades</a>
+  <a class="city" href="#bandSec">Temperature bands</a>
+  <a class="city" href="#relations">Built-up and heat</a>
+  <a class="city" href="#prioritySec">Priority cells</a>
+  <a class="city" href="#cellSec">All cells</a>
+  <a href="#methods">Methods</a>
+  <button id="share" type="button">Copy link to this view</button>
+</nav>
+<main>
+  <div id="status" role="status"></div>
+  <div class="stage">
+    <section id="featured" aria-labelledby="mapTitle">
+      <h2 id="mapTitle">Tamil Nadu</h2>
+      <p class="lead"><b id="layerName"></b> <span id="layerText"></span></p>
+      <label class="layerpick">Map layer<select id="layer"></select></label>
+      <div id="pills" role="group" aria-label="Map layer"></div>
+      <div class="mapwrap"><div id="map" role="region" aria-label="Map"></div><div id="loading" hidden><span></span><b>Loading…</b></div></div>
+      <div id="legend"></div>
+      <details class="city" id="options"><summary>Map options <span id="visible"></span></summary>
+        <div class="tools">
+          <label>Show<select id="cls"><option>All cells</option><option>Hotspot</option><option>Heat sink</option><option>Neutral</option></select></label>
+          <label>Find hotspots by<select id="method"></select></label>
+          <label>Temperature colours<select id="scale"><option value="city">Fitted to this city</option><option value="bands">Fixed °C bands</option></select></label>
+          <label>Draw as<select id="shape"><option value="grid">Grid cells</option><option value="points">Points</option></select></label>
+          <label>Find cell ID<input id="q" inputmode="numeric" placeholder="e.g. 30666,9477"></label>
+        </div></details>
+    </section>
+    <aside>
+      <section class="state" id="rankSec" aria-labelledby="rankTitle"><h2 id="rankTitle">Ranking</h2><p class="lead">Select a corporation to open it.</p><ol id="rank"></ol></section>
+      <section class="city" aria-labelledby="figTitle"><h2 id="figTitle">Key figures</h2>
+        <table class="figures"><thead><tr><td></td><th scope="col"><i data-lucide="sun"></i>Day</th><th scope="col"><i data-lucide="moon"></i>Night</th></tr></thead><tbody>
+          <tr><th scope="row">Average surface temperature</th><td id="kDay">–</td><td id="kNight">–</td></tr>
+          <tr id="airRow" hidden><th scope="row">Average air temperature (day high, night low)</th><td id="kAirD">–</td><td id="kAirN">–</td></tr>
+          <tr><th scope="row">Heat island intensity</th><td id="kSuhiD">–</td><td id="kSuhiN">–</td></tr></tbody></table>
+        <dl><div><dt>Hotspot cells</dt><dd id="kHot">–</dd></div><div><dt>Heat-sink cells</dt><dd id="kSink">–</dd></div>
+          <div><dt>Built-up land</dt><dd id="kBuilt">–</dd></div><div><dt>Green cover (NDVI)</dt><dd id="kNdvi">–</dd></div></dl>
+        <details><summary>What the heat island is measured against</summary><p id="refNote"></p></details></section>
+      <section class="city" aria-labelledby="cellTitle" aria-live="polite"><h2 id="cellTitle">Selected cell</h2><div id="info"></div>
+        <div class="tools"><button id="analyse" class="main" hidden>Show its trend</button><button id="clear" hidden>Clear</button></div></section>
+    </aside>
+  </div>
+  <section id="compare" class="state"><h2 id="compareTitle">Compare corporations</h2><p class="lead">Averages over each corporation’s 1 km cells. Select a heading to sort.</p>
+    <div class="scrollx"><table id="compareTable"></table></div><p class="lead" id="rankNote"></p></section>
+  <section id="trends" class="city"><div class="head"><h2 id="trendTitle">Trends since 2000</h2>
+      <label class="inline">Statistic<select id="stat"><option value="mean">Mean</option><option value="median">Median</option><option value="max">Maximum</option></select></label></div>
+    <div class="two"><div id="trend"></div><div id="suhi"></div><div id="diff"></div><div id="veg"></div></div>
+    <div id="airBox" hidden><div id="air"></div><p class="lead">Air temperature is a 1 km estimate for 2003 to 2024. Averages use only the cells that have a value in every one of these years.</p></div>
+    <p class="lead">Compare from 2003 onward. The Aqua satellite joined in mid-2002, so 2000–2002 (shaded) rest mostly on Terra, which passes at different hours. Night values in those years read higher for that reason.</p></section>
+  <section id="timemaps" class="city"><h2>Maps through time</h2><p class="lead">Select a small map to open it in the main map. Each row uses one colour scale.</p><div class="scrollx"><div id="matrix"></div></div></section>
+  <section id="decadeSec" class="city"><h2>Two decades of change</h2><div class="scrollx"><table id="decades"></table></div>
+    <p class="lead">Built-up cover comes from GLC-FCS30D up to 2022 and from Dynamic World after that, so part of the change to 2025 may come from the change of source.</p>
+    <h3>How evenly built-up land is spread (Shannon’s entropy)</h3><div class="scrollx"><table id="entropy"></table></div>
+    <p class="lead">Built-up density across 8 directions from the boundary centre. Values near 1 mean it is spread evenly between directions.</p></section>
+  <section id="bandSec" class="city"><h2>Share of area in each temperature band</h2><div class="two"><div id="bandsD"></div><div id="bandsN"></div></div>
+    <details><summary>Show as a table</summary><div class="scrollx"><table id="bands"></table></div></details></section>
+  <section id="relations" class="city"><h2>Temperature spread, and how it relates to built-up land</h2>
+    <div class="two"><div id="distD"></div><div id="distN"></div><div id="scatter"></div><div id="scatterN"></div></div></section>
+  <section id="prioritySec" class="city"><div class="head"><h2 id="priorityTitle">Ten priority cells</h2>
+      <label class="inline">Rank by<select id="rankBy"><option value="score">Heat score</option><option value="n_mean">Night temperature</option><option value="d_mean">Day temperature</option></select></label></div>
+    <div class="scrollx"><table id="priority"></table></div></section>
+  <section id="cellSec" class="city"><div class="head"><h2 id="tableTitle">All 1 km cells</h2><button id="csv">Download CSV</button></div>
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="tableTitle"><table id="table"></table></div></section>
+  <section id="methods"><details><summary><h2>Methods and sources</h2></summary>
+    <!-- The Chennai numbers below are fixed text: summer 2024, read from the atlas on 2026-12-21. Check them again after adding data/rural/ or new Chennai cells, or after changing HEAT in js/heat.js. -->
+    <h3>Heat island mapping in plain words, with Chennai as the example</h3>
+    <p>An urban heat island is a built-up area that stays hotter than the open land around it. Concrete, asphalt and roofs store the sun’s heat and release it slowly, and there are fewer plants and less water to cool the air. This example uses two places in Chennai about 4 km apart, in summer (March to May) 2024.</p>
+    <div class="scrollx" style="max-width:72ch"><table style="white-space:normal"><thead><tr><th scope="col">Summer 2024</th><th scope="col">T. Nagar</th><th scope="col">Guindy National Park</th><th scope="col">All Chennai</th></tr></thead><tbody>
+      <tr><th scope="row">Day surface temperature</th><td>38.7 °C</td><td>35.5 °C</td><td>38.1 °C</td></tr>
+      <tr><th scope="row">Night surface temperature</th><td>28.0 °C</td><td>26.7 °C</td><td>27.4 °C</td></tr>
+      <tr><th scope="row">Night heat island</th><td>+1.1 °C</td><td>−0.2 °C</td><td>+0.5 °C</td></tr>
+      <tr><th scope="row">Built-up land</th><td>100%</td><td>8%</td><td>78%</td></tr>
+      <tr><th scope="row">Green cover (NDVI)</th><td>0.25</td><td>0.64</td><td>0.30</td></tr>
+      <tr><th scope="row">Heat score</th><td>84</td><td>6</td><td>59</td></tr>
+      <tr><th scope="row">Class</th><td>Hotspot</td><td>Heat sink</td><td>–</td></tr></tbody></table></div>
+    <p><b>1. Divide the city into squares.</b> Chennai becomes 582 cells of about 1 km. The table uses one cell in T. Nagar (30979,9235) and one in Guindy National Park (30980,9239).</p>
+    <p><b>2. Measure the surface.</b> Satellites record how hot roofs, roads, soil and trees are by day and at night. The clear readings of a season are averaged into one day value and one night value per cell.</p>
+    <p><b>3. Compare with less built-up land.</b> The difference is the heat island intensity. Chennai has no reference from outside the city yet, so the atlas uses the 9 cells inside the boundary that were less than 10% built-up in 2022. They averaged 26.9 °C at night. T. Nagar was 28.0 °C, so its night heat island is +1.1 °C. The true gap to open countryside may be larger.</p>
+    <p><b>4. Find hotspots and heat sinks.</b> Temperature alone does not decide this. The heat score combines night heat, built-up share and lack of green cover, each scaled from 0 to 1. T. Nagar gets 0.95, 1.00 and 0.57, which average to a score of 84. In this season a Chennai hotspot needs about 80 or more and a heat sink about 38 or less. That makes 99 cells hotspots and 102 heat sinks. <a href="?place=chennai&amp;season=summer&amp;year=2024&amp;layer=score">See this map</a>.</p>
+    <p><b>5. Add air temperature.</b> Surface temperature shows where heat is stored. Air temperature is closer to what people feel. Chennai’s air averaged 36.5 °C at the hottest time of day and 26.6 °C at the coolest. The two example cells differ by only 0.2 °C or less in air temperature, which is far below the estimate’s typical error of about 1.8 °C, so do not use the air maps to compare neighbourhoods.</p>
+    <p><b>6. Look at the years.</b> One year can be hot because of the weather, so compare several. Chennai’s summer night heat island averaged +0.3 °C in 2003–2007 and +0.5 °C in 2020–2024, while built-up land grew from about 60% to 71% of the city. This fits a city warming as it builds, but the change is small and does not prove the cause.</p>
+    <p><b>How to use it.</b> Hotspots show where to look first for shade, trees, cool roofs or water. Heat sinks show the green and open land worth protecting. Visit the site before deciding, because one cell covers many streets.</p>
+    <h3>Full method and sources</h3>
+    <p><b>Scale.</b> This is the first level of detail (LOD 1) of the assessment: whole corporations on a 1 km grid.</p>
+    <p><b>Surface temperature.</b> MODIS Terra and Aqua daily LST (MOD11A1, MYD11A1, v6.1), good-quality pixels only, averaged by season on the 1 km grid.</p>
+    <p><b>Air temperature.</b> Second level of detail (LOD 2), shown where it has been added. Season averages of the daily highest and lowest air temperature from the 1 km dataset of Zhang et al. (2022, doi 10.5194/essd-14-5637-2022), 2003 to 2024. It is estimated from weather stations, elevation and satellite surface temperature, so it cannot independently confirm the surface temperature maps. The authors report a typical error of about 1.8 °C for Europe and Asia together and give none for India, so small differences between cells may not be real. The CEPT study measured air temperature in the field instead. From 2021 the source leaves out more of the coast, so averages and trends use only the cells that have a value in every year. Maps show every cell that has one. Air temperature is not part of the heat score.</p>
+    <p><b>Heat island intensity (SUHI).</b> A cell's LST minus the mean LST of reference cells in the same season and year. The reference is a rural ring 5–20 km outside the corporation where that has been exported. Otherwise it is the land cells inside the boundary that were under 10% built-up in 2022, if there are at least five. Those cells sit close to the city, so this second version can understate the heat island, and hilly cells among them can overstate it.</p>
+    <p><b>Heat score and hotspots.</b> The score uses three criteria named in the CEPT study of the Chennai Metropolitan Area (UNEP, Deliverable 4, February 2025): SUHI intensity, urban density and green cover. The study also lists distance from water and from major roads, which are not included yet. Each is scaled from 0 to 1 between the 5th and 95th percentile of the corporation's cells, then averaged with equal weight and multiplied by 100. A hotspot scores at least one standard deviation above the corporation's mean and is warmer at night than the reference; a heat sink scores at least one below. The study does not publish weights or cut-offs, so equal weights and one standard deviation are this atlas's choices. Scores rank cells within one corporation and do not compare corporations.</p>
+    <p><b>Inputs.</b> Urban density is built-up share from GLC-FCS30D to 2022 and Dynamic World after. Green cover is Landsat NDVI.</p>
+    <p><b>Limits.</b> LST is the temperature of surfaces, not of the air. One 1 km cell mixes many streets, so use it to find areas to study, not single sites.</p>
+  </details></section>
+</main>
+<script>
+// Show loading problems on the page itself
+(function(){
+  var box=document.getElementById('status');
+  box.textContent='Loading corporation data…';
+  function report(msg){box.textContent='Error: '+msg}
+  window.addEventListener('error',function(e){
+    if(e.target && e.target.src) report('could not load '+e.target.src);
+    else if(e.message) report(e.message+' ('+String(e.filename).split('/').pop()+' line '+e.lineno+')');
+  },true);
+  window.addEventListener('unhandledrejection',function(e){report(String(e.reason && e.reason.stack || e.reason))});
+  setTimeout(function(){
+    if(box.textContent==='Loading corporation data…') box.textContent='The atlas data is taking a long time to load. Please reload the page.';
+  },10000);
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
+<script src="js/config.js?v=6"></script>
+<script src="js/lod1.js?v=20"></script>
+<script src="js/heat.js?v=2"></script>
+<script src="js/app.js?v=23"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+.DS_Store
+backup/
+# Source data the atlas does not load (see README, Publishing)
+data/cells/
+data/air/
+data/districts.geojson
+data/districts.qmd
