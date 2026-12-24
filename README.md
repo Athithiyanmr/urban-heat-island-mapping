@@ -17,8 +17,8 @@ A static site: index.html, css, js and data. Any static host can serve the folde
 After adding or replacing cell, rural or air files, run `python3 tools/build_summary.py` (needs shapely 2).
 Otherwise the atlas does not show the new data. tools/build_cells.py explains the format of data/city.
 
-Keep the file names GEE gives them. Not exported yet: avadi_summer and dindigul_winter.
-In gee/export.js set RUN_SEASONS and ONLY to make just those two.
+Keep the file names GEE gives them, and put them in data/cells, not data/city.
+All 21 corporations have all five seasons. dindigul_winter starts in 2001, because the export has no winter 2000.
 
 Until the rural files exist, SUHI uses the low-built cells inside each corporation.
 Once the CSV files are in data/rural/, run tools/build_summary.py. The atlas then uses them without any code change.

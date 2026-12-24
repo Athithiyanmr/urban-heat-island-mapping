@@ -246,7 +246,7 @@ function drawCharts(){
   function pick(y){return rowsFor(y).filter(function(r){return !focusCell || String(r.cell_id)===selected})}
   function byYear(k,h){return ys.map(function(y){return agg(values(pick(y),k),h)})}
   var d=byYear('d_mean',how), n=byYear('n_mean',how);
-  var early={silent:true,itemStyle:{color:'#94a3b826'},data:[[{xAxis:'2000'},{xAxis:'2002'}]]};
+  var early={silent:true,itemStyle:{color:'#94a3b826'},data:[[{xAxis:String(ys[0])},{xAxis:'2002'}]]};
   function base(legend){return {tooltip:{trigger:'axis',valueFormatter:function(v){return fmt(v,1)+' °C'}},legend:legend?{top:0,left:0}:undefined,grid:{left:32,right:10,top:legend?30:14,bottom:22},xAxis:{type:'category',data:ys.map(String)},yAxis:{type:'value',scale:true}}}
   function line(name,data,c,shade){return {name:name,type:'line',data:data,color:c,symbolSize:6,showSymbol:false,lineStyle:{width:2.5},markArea:shade?early:undefined}}
   $('trendSub').textContent=who+' (°C)';
