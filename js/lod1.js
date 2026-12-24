@@ -25,7 +25,7 @@ function prepareCells(features,slug){
   classify(rows);
 }
 
-// Percentage of the corporation's area in each temperature band, as stacked bars and as a table
+// Percentage of the corporation's area in each temperature band, as area charts and as a table
 function drawBands(){
   var html='';
   [['d_mean','Day','bandsD'],['n_mean','Night','bandsN']].forEach(function(t){
@@ -37,17 +37,19 @@ function drawBands(){
     });
     html+='<thead><tr><th scope="col">'+t[1]+' °C</th>'+DECADES.map(function(y){return '<th scope="col">'+y+' (% of area)</th>'}).join('')+'</tr></thead><tbody>'+
       labels.map(function(l,i){return '<tr><th scope="row">'+l+'</th>'+cols.map(function(c){return '<td>'+fmt(c[i],1)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody>';
-    drawChart(t[2],{title:title(t[1]+' surface temperature (°C), % of area'),legend:{top:24,left:0,itemWidth:12,itemHeight:12,itemGap:10},
-      tooltip:{trigger:'axis',axisPointer:{type:'shadow'},valueFormatter:function(v){return fmt(v,1)+'%'}},
-      grid:{left:45,right:20,top:75,bottom:25},xAxis:{type:'value',max:100,axisLabel:{formatter:'{value}%'},splitLine:{show:false}},
-      yAxis:{type:'category',inverse:true,data:DECADES.map(String),axisTick:{show:false},axisLine:{show:false}},
-      series:labels.map(function(l,i){return {name:l,type:'bar',stack:'a',barWidth:24,color:bandColour(i,key),
-        itemStyle:{borderColor:'#fff',borderWidth:1},data:cols.map(function(c){return c[i]})}})});
+    var tones=key==='d_mean'?['#94a3b8','#f59e0b','#dc2626']:['#94a3b8','#818cf8','#4338ca'];
+    drawChart(t[2],{legend:{top:0,left:0,itemWidth:14},tooltip:{trigger:'axis',valueFormatter:function(v){return fmt(v,1)+'%'}},
+      grid:{left:36,right:14,top:30,bottom:22},xAxis:{type:'category',boundaryGap:false,data:labels},yAxis:{type:'value',axisLabel:{formatter:'{value}%'}},
+      series:DECADES.map(function(y,i){return {name:String(y),type:'line',smooth:true,smoothMonotone:'x',symbolSize:5,color:tones[i],lineStyle:{width:1.5+i*0.5},areaStyle:{opacity:0.1+i*0.07},data:cols[i]}})});
+    var end=DECADES.length-1, means=[0,end].map(function(i){return agg(values(rowsFor(DECADES[i]),key),'mean')});
+    function widest(i){var m=Math.max.apply(null,cols[i]); return m ? [fmt(m,0)+'% of area','at '+labels[cols[i].indexOf(m)]+' °C in '+DECADES[i]+', the largest share'] : ['–','no data in '+DECADES[i]]}
+    bullets(key==='d_mean'?'mDay':'mNight',[widest(end),widest(0),[means[0]===null||means[1]===null?'–':signed(means[1]-means[0]),'change in the mean, '+DECADES[0]+' to '+DECADES[end]]]);
   });
   document.getElementById('bands').innerHTML=html;
 }
 
 // Shannon's relative entropy of built-up density across 8 directions from the boundary centre
+var entropyOf=function(){return '–'};
 function drawEntropy(features,edge){
   var mid=pointMean(edge), shrink=Math.cos(mid[1]*Math.PI/180), sector={};
   features.forEach(function(f){
@@ -57,7 +59,7 @@ function drawEntropy(features,edge){
     sector[id]=Math.floor((angle+2*Math.PI)%(2*Math.PI)/(Math.PI/4));
   });
   var years=yearList().filter(function(y){return y%5===0});
-  var result=years.map(function(y){
+  entropyOf=function(y){
     var built=[0,0,0,0,0,0,0,0], land=[0,0,0,0,0,0,0,0];
     rowsFor(y).forEach(function(r){
       if(typeof r.built!=='number') return;
@@ -67,7 +69,8 @@ function drawEntropy(features,edge){
     var total=density.reduce(function(a,b){return a+b},0);
     if(density.length<2 || !total) return '–';
     return (density.reduce(function(h,d){var p=d/total; return p?h-p*Math.log(p):h},0)/Math.log(density.length)).toFixed(3);
-  });
+  };
+  var result=years.map(entropyOf);
   document.getElementById('entropy').innerHTML='<thead><tr><th scope="col">Year</th>'+years.map(function(y){return '<th scope="col">'+y+'</th>'}).join('')+'</tr></thead>'+
     '<tbody><tr><th scope="row">Relative entropy (0 to 1)</th>'+result.map(function(v){return '<td>'+v+'</td>'}).join('')+'</tr></tbody>';
 }
@@ -102,8 +105,8 @@ function drawRanking(year){
   var top=rowsFor(year).filter(function(r){return typeof r[key]==='number'})
     .sort(function(a,b){return b[key]-a[key]}).slice(0,10);
   document.getElementById('priorityTitle').textContent='Ten priority cells, '+year;
-  document.getElementById('priority').innerHTML='<thead><tr>'+['Cell','Rank','Heat score','Night heat island','Day °C','Night °C','Built-up %','Built-up change','NDVI']
+  document.getElementById('priority').innerHTML='<thead><tr>'+['Cell','Rank','Heat score','Night heat island','Day °C','Night °C','Built-up %','Built-up change','NDVI','Action']
     .map(function(h){return '<th scope="col">'+h+'</th>'}).join('')+'</tr></thead><tbody>'+
-    top.map(function(r,i){return '<tr data-id="'+r.cell_id+'"><th scope="row">'+cellButton(r.cell_id)+'</th><td>'+(i+1)+'</td><td>'+fmt(r.score,0)+'</td><td>'+signed(r.suhi_n)+'</td><td>'+fmt(r.d_mean,1)+'</td><td>'+fmt(r.n_mean,1)+
-      '</td><td>'+fmt(r.built,0)+'</td><td>'+fmt(r.built_chg,0)+'</td><td>'+fmt(r.ndvi)+'</td></tr>'}).join('')+'</tbody>';
+    top.map(function(r,i){return '<tr data-id="'+r.cell_id+'"><th scope="row">'+cellButton(r.cell_id)+'</th><td>'+(i+1)+'</td><td>'+fmt(r.score,0)+'</td><td>'+signed(r.suhi_n)+'</td><td class="hot">'+fmt(r.d_mean,1)+'</td><td>'+fmt(r.n_mean,1)+
+      '</td><td>'+fmt(r.built,0)+'</td><td>'+fmt(r.built_chg,0)+'</td><td>'+fmt(r.ndvi)+'</td><td><button class="go" tabindex="-1">Analyse '+ARROW+'</button></td></tr>'}).join('')+'</tbody>';
 }

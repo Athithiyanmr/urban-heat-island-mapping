@@ -11,95 +11,153 @@
 <meta property="og:title" content="Urban Heat Island Mapping">
 <meta property="og:description" content="Surface heat islands, built-up area and vegetation in the 21 city corporations of Tamil Nadu, 2000 to 2025.">
 <meta property="og:url" content="https://athithiyanmr.github.io/urban-heat-island-mapping/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231d1d1f'/%3E%3Ccircle cx='12' cy='12' r='5' fill='%23fc8d59'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23e11d48'/%3E%3Ccircle cx='12' cy='12' r='5' fill='%23ffffff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=swap">
 <link rel="preconnect" href="https://server.arcgisonline.com">
 <link rel="preload" href="data/corporations_light.json" as="fetch" crossorigin>
 <link rel="preload" href="data/summary.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="anonymous" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V">
 <script defer src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin="anonymous" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj"></script>
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=12">
 </head>
 <body>
 <a class="skip" href="#featured">Skip to the map</a>
-<header>
-  <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9a4 4 0 0 0-2 7.5M12 3v2M6.6 18.4l-1.4 1.4M20 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0ZM4 13H2M6.34 7.34 4.93 5.93"/></svg></span><div><h1>Urban Heat Island Mapping</h1></div></div>
+<svg hidden>
+<symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" /></symbol>
+<symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></symbol>
+<symbol id="i-calendar-days" viewBox="0 0 24 24"><path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" /><path d="M8 14h.01" /><path d="M12 14h.01" /><path d="M16 14h.01" /><path d="M8 18h.01" /><path d="M12 18h.01" /><path d="M16 18h.01" /></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" /></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /><path d="M15 5.764v15" /><path d="M9 3.236v15" /></symbol>
+<symbol id="i-maximize-2" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" /><line x1="21" x2="14" y1="3" y2="10" /><line x1="3" x2="10" y1="21" y2="14" /></symbol>
+<symbol id="i-grid-3x3" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 9h18" /><path d="M3 15h18" /><path d="M9 3v18" /><path d="M15 3v18" /></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol>
+<symbol id="i-trees" viewBox="0 0 24 24"><path d="M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z" /><path d="M7 16v6" /><path d="M13 19v3" /><path d="M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5" /></symbol>
+<symbol id="i-trending-up" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17" /><polyline points="16 7 22 7 22 13" /></symbol>
+<symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" /><path d="M20 3v4" /><path d="M22 5h-4" /><path d="M4 17v2" /><path d="M5 18H3" /></symbol>
+<symbol id="i-chart-column" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></symbol>
+<symbol id="i-list-ordered" viewBox="0 0 24 24"><path d="M10 12h11" /><path d="M10 18h11" /><path d="M10 6h11" /><path d="M4 10h2" /><path d="M4 6h1v4" /><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" /></symbol>
+<symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></symbol>
+<symbol id="i-building" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2" ry="2" /><path d="M9 22v-4h6v4" /><path d="M8 6h.01" /><path d="M16 6h.01" /><path d="M12 6h.01" /><path d="M12 10h.01" /><path d="M12 14h.01" /><path d="M16 10h.01" /><path d="M16 14h.01" /><path d="M8 10h.01" /><path d="M8 14h.01" /></symbol>
+<symbol id="i-wind" viewBox="0 0 24 24"><path d="M12.8 19.6A2 2 0 1 0 14 16H2" /><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2" /><path d="M9.8 4.4A2 2 0 1 1 11 8H2" /></symbol>
+<symbol id="i-thermometer" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z" /></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" x2="12" y1="15" y2="3" /></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1" /><rect x="6" y="4" width="4" height="16" rx="1" /></symbol>
+</svg>
+<header><div class="wrap">
+  <div class="brand"><span class="logo"><svg class="i" aria-hidden="true"><use href="#i-flame"/></svg></span><div><h1>Urban Heat Island Mapping</h1><p>21 Tamil Nadu city corporations, 2000–2025</p></div></div>
   <div class="filters" role="group" aria-label="Choose place and time">
-    <label>Corporation<select id="place"></select></label>
-    <label>Season<select id="season"></select></label>
-    <div class="year"><label for="year">Year <output id="yearNow" for="year"></output></label>
-      <div><button id="play" aria-label="Play through the years"><span aria-hidden="true">▶</span></button><input type="range" id="year" min="2000" max="2025" step="1" value="2025"></div></div>
+    <label class="pick"><svg class="i rose" aria-hidden="true"><use href="#i-map-pin"/></svg><span>City</span><select id="place"></select></label>
+    <label class="pick"><svg class="i indigo" aria-hidden="true"><use href="#i-calendar-days"/></svg><span>Season</span><select id="season"></select></label>
+    <button id="play" type="button" aria-label="Play through the years"><svg class="i emerald" aria-hidden="true"><use href="#i-play"/></svg><b>Play</b></button>
+    <output id="yearNow" for="year"></output>
+    <div class="years"><div id="snap" role="group" aria-label="Jump to a year"></div><input type="range" id="year" aria-label="Year" min="2000" max="2025" step="1" value="2025"></div>
   </div>
-</header>
+</div></header>
 <noscript><p style="padding:20px">This atlas needs JavaScript to draw its maps and charts.</p></noscript>
-<nav id="jump" aria-label="Page sections">
-  <a href="#featured">Map</a>
-  <a class="state" href="#compare">Compare corporations</a>
-  <a class="city" href="#trends">Trends</a>
-  <a class="city" href="#timemaps">Maps through time</a>
-  <a class="city" href="#decadeSec">Two decades</a>
-  <a class="city" href="#bandSec">Temperature bands</a>
-  <a class="city" href="#relations">Built-up and heat</a>
-  <a class="city" href="#prioritySec">Priority cells</a>
-  <a class="city" href="#cellSec">All cells</a>
-  <a href="#methods">Methods</a>
-  <button id="share" type="button">Copy link to this view</button>
-</nav>
 <main>
+  <nav id="jump" aria-label="Page sections">
+    <a href="#featured">Map</a>
+    <a class="state" href="#rankSec">Ranking</a>
+    <a class="state" href="#compare">Compare corporations</a>
+    <a class="city" href="#figures">Key figures</a>
+    <a class="city" href="#timemaps">Maps through time</a>
+    <a class="city" href="#trends">Trends</a>
+    <a class="city" href="#relations">Built-up and heat</a>
+    <a class="city" href="#prioritySec">Priority cells</a>
+    <a class="city" href="#cellSec">All cells</a>
+    <a class="city" href="#decadeSec">Two decades</a>
+    <a href="#methods">Methods</a>
+    <button id="share" type="button"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg> <span>Copy link to this view</span></button>
+  </nav>
   <div id="status" role="status"></div>
-  <div class="stage">
-    <section id="featured" aria-labelledby="mapTitle">
-      <button id="back" class="link city" type="button" hidden>← All corporations</button>
-      <h2 id="mapTitle" tabindex="-1">All corporations</h2>
-      <p class="lead"><b id="layerName"></b> <span id="layerText"></span></p>
-      <label class="layerpick">Map layer<select id="layer"></select></label>
-      <div id="pills" role="group" aria-label="Map layer"></div>
-      <div class="mapwrap"><div id="map" role="region" aria-label="Map"></div><div id="loading" hidden><span></span><b>Loading…</b></div></div>
-      <div id="legend"></div>
-      <details class="city" id="options"><summary>Map options <span id="visible"></span></summary>
-        <div class="tools">
-          <label>Show<select id="cls"><option>All cells</option><option>Hotspot</option><option>Heat sink</option><option>Neutral</option></select></label>
-          <label>Find hotspots by<select id="method"></select></label>
-          <label>Temperature colours<select id="scale"><option value="city">Fitted to this city</option><option value="bands">Fixed °C bands</option></select></label>
-          <label>Draw as<select id="shape"><option value="grid">Grid cells</option><option value="points">Points</option></select></label>
-          <label>Find cell ID<input id="q" inputmode="numeric" placeholder="e.g. 30666,9477"></label>
-        </div></details>
-    </section>
-    <aside>
-      <section class="state" id="rankSec" aria-labelledby="rankTitle"><h2 id="rankTitle">Ranking</h2><p class="lead">Select a corporation here or on the map to open it.</p><ol id="rank"></ol></section>
-      <section class="city" aria-labelledby="figTitle"><h2 id="figTitle">Key figures</h2>
-        <table class="figures"><thead><tr><td></td><th scope="col"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>Day</th><th scope="col"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>Night</th></tr></thead><tbody>
-          <tr><th scope="row">Average surface temperature</th><td id="kDay">–</td><td id="kNight">–</td></tr>
-          <tr id="airRow" hidden><th scope="row">Average air temperature (day high, night low)</th><td id="kAirD">–</td><td id="kAirN">–</td></tr>
-          <tr><th scope="row">Heat island intensity</th><td id="kSuhiD">–</td><td id="kSuhiN">–</td></tr></tbody></table>
-        <dl><div><dt>Hotspot cells</dt><dd id="kHot">–</dd></div><div><dt>Heat-sink cells</dt><dd id="kSink">–</dd></div>
-          <div><dt>Built-up land</dt><dd id="kBuilt">–</dd></div><div><dt>Green cover (NDVI)</dt><dd id="kNdvi">–</dd></div></dl>
-        <details><summary>What the heat island is measured against</summary><p id="refNote"></p></details></section>
-      <section class="city" aria-labelledby="cellTitle" aria-live="polite"><h2 id="cellTitle">Selected cell</h2><div id="info"></div>
-        <div class="tools"><button id="analyse" class="main" hidden>Show its trend</button><button id="clear" hidden>Clear</button></div></section>
-    </aside>
-  </div>
-  <section id="compare" class="state"><h2 id="compareTitle">Compare corporations</h2><p class="lead">Averages over each corporation’s 1 km cells. Select a heading to sort.</p>
-    <div class="scrollx pin" tabindex="0" role="region" aria-labelledby="compareTitle"><table id="compareTable"></table></div><p class="lead" id="rankNote"></p></section>
-  <section id="trends" class="city"><div class="head"><h2 id="trendTitle">Trends since 2000</h2>
-      <label class="inline">Statistic<select id="stat"><option value="mean">Mean</option><option value="median">Median</option><option value="max">Maximum</option></select></label></div>
-    <div class="two"><div id="trend"></div><div id="suhi"></div><div id="diff"></div><div id="veg"></div></div>
-    <div id="airBox" hidden><div id="air"></div><p class="lead">Air temperature is a 1 km estimate for 2003 to 2024. Averages use only the cells that have a value in every one of these years.</p></div>
-    <p class="lead">Compare from 2003 onward. The Aqua satellite joined in mid-2002, so 2000–2002 (shaded) rest mostly on Terra, which passes at different hours. Night values in those years read higher for that reason.</p></section>
-  <section id="timemaps" class="city"><h2>Maps through time</h2><p class="lead">Select a small map to open it in the main map. Each row uses one colour scale.</p><div class="scrollx" tabindex="0" role="region" aria-label="Small maps by year"><div id="matrix"></div></div></section>
-  <section id="decadeSec" class="city"><h2>Two decades of change</h2><div class="scrollx"><table id="decades"></table></div>
-    <p class="lead">Built-up cover comes from GLC-FCS30D up to 2022 and from Dynamic World after that, so part of the change to 2025 may come from the change of source.</p>
-    <h3>How evenly built-up land is spread (Shannon’s entropy)</h3><div class="scrollx"><table id="entropy"></table></div>
-    <p class="lead">Built-up density across 8 directions from the boundary centre. Values near 1 mean it is spread evenly between directions.</p></section>
-  <section id="bandSec" class="city"><h2>Share of area in each temperature band</h2><div class="two"><div id="bandsD"></div><div id="bandsN"></div></div>
-    <details><summary>Show as a table</summary><div class="scrollx"><table id="bands"></table></div></details></section>
-  <section id="relations" class="city"><h2>Temperature spread, and how it relates to built-up land</h2>
-    <div class="two"><div id="distD"></div><div id="distN"></div><div id="scatter"></div><div id="scatterN"></div></div></section>
-  <section id="prioritySec" class="city"><div class="head"><h2 id="priorityTitle">Ten priority cells</h2>
+
+  <section id="featured" class="card" aria-labelledby="mapTitle">
+    <button id="back" class="link city" type="button" hidden>← All corporations</button>
+    <div class="head">
+      <div>
+        <div class="flag"><span><svg class="i" aria-hidden="true"><use href="#i-flame"/></svg> Featured map layer</span><b id="count"></b></div>
+        <h2 id="mapTitle" tabindex="-1">All corporations</h2>
+        <p class="lead"><b id="layerName"></b> <span id="layerText"></span></p>
+      </div>
+      <div class="tools city">
+        <label class="find"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="q" inputmode="numeric" placeholder="Find cell ID" aria-label="Find cell ID"></label>
+        <select id="cls" aria-label="Show"><option>All cells</option><option>Hotspot</option><option>Heat sink</option><option>Neutral</option></select>
+        <button id="open" class="main" type="button"><svg class="i" aria-hidden="true"><use href="#i-maximize-2"/></svg> Analyse selected</button>
+      </div>
+    </div>
+    <div id="tiles"></div>
+    <label class="layerpick">Map layer<select id="layer"></select></label>
+    <div id="pills" role="group" aria-label="Map layer"></div>
+    <div class="mapwrap"><div id="map" role="region" aria-label="Map"></div><div id="legend"></div><div id="visible"></div><div id="loading" hidden><span></span><b>Loading…</b></div></div>
+    <p id="mapNote" class="sub"></p>
+    <details class="city" id="options"><summary>Map options</summary>
+      <div class="tools">
+        <label>Find hotspots by<select id="method"></select></label>
+        <label>Temperature colours<select id="scale"><option value="city">Fitted to this city</option><option value="bands">Fixed °C bands</option></select></label>
+        <label>Draw as<select id="shape"><option value="grid">Grid cells</option><option value="points">Points</option></select></label>
+      </div></details>
+  </section>
+
+  <section id="rankSec" class="state card" aria-labelledby="rankTitle">
+    <div class="bar"><div><h2><svg class="i rose" aria-hidden="true"><use href="#i-chart-column"/></svg> <span id="rankTitle">Ranking</span></h2><p class="sub">Point at a corporation to find it on the map. Select it to open it.</p></div></div>
+    <ol id="rank"></ol></section>
+  <section id="compare" class="state card">
+    <div class="bar"><div><h2><svg class="i rose" aria-hidden="true"><use href="#i-list-ordered"/></svg> <span id="compareTitle">Compare corporations</span></h2><p class="sub">Averages over each corporation’s 1 km cells. Select a heading to sort.</p></div></div>
+    <div class="scrollx pin" tabindex="0" role="region" aria-labelledby="compareTitle"><table id="compareTable"></table></div><p class="sub" id="rankNote"></p></section>
+
+  <section id="figures" class="city" aria-labelledby="figTitle">
+    <div class="bar"><h2><svg class="i rose" aria-hidden="true"><use href="#i-thermometer"/></svg> <span id="figTitle">Key figures</span></h2><span class="mono">Averages of all 1 km cells</span></div>
+    <div id="cards"></div>
+    <details><summary>What the heat island is measured against</summary><p id="refNote" class="sub"></p></details></section>
+
+  <section id="timemaps" class="city card">
+    <div class="bar"><div><h2><svg class="i rose" aria-hidden="true"><use href="#i-grid-3x3"/></svg> Maps through time (2000–2025)</h2><p class="mono">5 layers × 6 years. Point at a map to see the same spot in every map. Select it to open it above.</p></div>
+      <div class="mono now"><span id="nowBuilt"></span><span id="nowEntropy"></span></div></div>
+    <div class="scrollx" tabindex="0" role="region" aria-label="Small maps by year"><div id="matrix"></div></div>
+    <p class="sub">Each row uses one colour scale. The number on each map is the average of all cells. Built-up data comes from a different source after 2022, so part of the change to 2025 may not be real.</p></section>
+
+  <section id="trends" class="city">
+    <div class="bar"><h2><svg class="i rose" aria-hidden="true"><use href="#i-trending-up"/></svg> <span id="trendTitle">Trends</span></h2>
+      <div class="tools"><button id="unfocus" type="button" hidden>Show all cells</button><label class="inline">Statistic<select id="stat"><option value="mean">Mean</option><option value="median">Median</option><option value="max">Maximum</option></select></label></div></div>
+    <div class="grid4">
+      <div class="card chart"><div class="cardhead"><h3><svg class="i amber" aria-hidden="true"><use href="#i-sun"/></svg> Day temperature shift</h3><span class="chip amber" data-span></span></div><p class="sub" id="bandsDSub">Share of area in each surface temperature band</p><div class="plot" id="bandsD"></div><div class="metrics"><h4><svg class="i amber" aria-hidden="true"><use href="#i-sparkles"/></svg> Key day figures</h4><ul id="mDay"></ul></div></div>
+      <div class="card chart"><div class="cardhead"><h3><svg class="i indigo" aria-hidden="true"><use href="#i-moon"/></svg> Night temperature shift</h3><span class="chip indigo" data-span></span></div><p class="sub" id="bandsNSub">Share of area in each surface temperature band</p><div class="plot" id="bandsN"></div><div class="metrics"><h4><svg class="i indigo" aria-hidden="true"><use href="#i-sparkles"/></svg> Key night figures</h4><ul id="mNight"></ul></div></div>
+      <div class="card chart"><div class="cardhead"><h3><svg class="i rose" aria-hidden="true"><use href="#i-building"/></svg> Built-up land</h3><span class="chip rose" data-span></span></div><p class="sub" id="builtTSub"></p><div class="plot" id="builtT"></div><div class="metrics"><h4><svg class="i rose" aria-hidden="true"><use href="#i-sparkles"/></svg> Key built-up figures</h4><ul id="mBuilt"></ul></div></div>
+      <div class="card chart"><div class="cardhead"><h3><svg class="i emerald" aria-hidden="true"><use href="#i-trees"/></svg> Green cover trend</h3><span class="chip emerald" data-span></span></div><p class="sub" id="vegSub"></p><div class="plot" id="veg"></div><div class="metrics"><h4><svg class="i emerald" aria-hidden="true"><use href="#i-sparkles"/></svg> Key green cover figures</h4><ul id="mVeg"></ul></div></div>
+    </div>
+    <details class="card"><summary>Show the temperature bands as a table</summary><div class="scrollx"><table id="bands"></table></div></details>
+    <div class="grid4">
+      <div class="card chart"><div class="cardhead"><h3><svg class="i rose" aria-hidden="true"><use href="#i-thermometer"/></svg> Surface temperature</h3><span class="chip rose" data-span></span></div><p class="sub" id="trendSub"></p><div class="plot" id="trend"></div></div>
+      <div class="card chart"><div class="cardhead"><h3><svg class="i rose" aria-hidden="true"><use href="#i-flame"/></svg> Heat island intensity</h3><span class="chip rose" data-span></span></div><p class="sub" id="suhiSub"></p><div class="plot" id="suhi"></div></div>
+      <div class="card chart"><div class="cardhead"><h3><svg class="i amber" aria-hidden="true"><use href="#i-sun"/></svg> Day minus night</h3><span class="chip amber" data-span></span></div><p class="sub" id="diffSub"></p><div class="plot" id="diff"></div></div>
+      <div class="card chart"><div class="cardhead"><h3><svg class="i sky" aria-hidden="true"><use href="#i-wind"/></svg> Air temperature</h3><span class="chip sky" data-span></span></div><p class="sub" id="airSub"></p><div class="plot" id="air"></div></div>
+    </div>
+    <p class="sub">Compare from 2003 onward. The Aqua satellite joined in mid-2002, so 2000–2002 (shaded) rest mostly on Terra, which passes at different hours. Night values in those years read higher for that reason. <span id="airText">Air temperature is a 1 km estimate for 2003 to 2024. Averages use only the cells that have a value in every one of these years.</span></p></section>
+
+  <section id="relations" class="city card">
+    <div class="bar"><div><h2><svg class="i rose" aria-hidden="true"><use href="#i-chart-column"/></svg> <span id="scatterTitle">Built-up land and heat</span></h2><p class="sub">Across: built-up share (%). Up: surface temperature (°C). Larger dots have more green cover. Select a dot to analyse that cell.</p></div><span class="chip" id="points"></span></div>
+    <div class="two"><div><h3><svg class="i amber" aria-hidden="true"><use href="#i-sun"/></svg> Day</h3><div class="plot" id="scatter"></div></div><div><h3><svg class="i indigo" aria-hidden="true"><use href="#i-moon"/></svg> Night</h3><div class="plot" id="scatterN"></div></div></div></section>
+
+  <section id="prioritySec" class="city card">
+    <div class="bar"><h2><svg class="i rose" aria-hidden="true"><use href="#i-flame"/></svg> <span id="priorityTitle">Ten priority cells</span></h2>
       <label class="inline">Rank by<select id="rankBy"><option value="score">Heat score</option><option value="n_mean">Night temperature</option><option value="d_mean">Day temperature</option></select></label></div>
     <div class="scrollx pin" tabindex="0" role="region" aria-labelledby="priorityTitle"><table id="priority"></table></div></section>
-  <section id="cellSec" class="city"><div class="head"><h2 id="tableTitle">All 1 km cells</h2><button id="csv">Download CSV</button></div>
+  <section id="cellSec" class="city card">
+    <div class="bar"><div><h2><svg class="i rose" aria-hidden="true"><use href="#i-list-ordered"/></svg> <span id="tableTitle">All 1 km cells</span></h2><p class="sub">Follows the search and class filter above the map. Select a row to analyse that cell.</p></div><button id="csv" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg> Download CSV</button></div>
     <div class="scroll" tabindex="0" role="region" aria-labelledby="tableTitle"><table id="table"></table></div><button id="more" type="button" hidden></button></section>
-  <section id="methods"><details><summary><h2>Methods and sources</h2></summary>
+  <section id="decadeSec" class="city card">
+    <div class="bar"><h2><svg class="i rose" aria-hidden="true"><use href="#i-layers"/></svg> Two decades of change</h2></div>
+    <div class="scrollx"><table id="decades"></table></div>
+    <p class="sub">Built-up cover comes from GLC-FCS30D up to 2022 and from Dynamic World after that, so part of the change to 2025 may come from the change of source.</p>
+    <h3>How evenly built-up land is spread (Shannon’s entropy)</h3><div class="scrollx"><table id="entropy"></table></div>
+    <p class="sub">Built-up density across 8 directions from the boundary centre. Values near 1 mean it is spread evenly between directions.</p></section>
+  <section id="methods" class="card"><details><summary><h2>Methods and sources</h2></summary>
     <!-- The Chennai numbers below are fixed text: summer 2024, read from the atlas on 2026-12-21. Check them again after adding data/rural/ or new Chennai cells, or after changing HEAT in js/heat.js. -->
     <h3>Heat island mapping in plain words, with Chennai as the example</h3>
     <p>An urban heat island is a built-up area that stays hotter than the open land around it. Concrete, asphalt and roofs store the sun’s heat and release it slowly, and there are fewer plants and less water to cool the air. This example uses two places in Chennai about 4 km apart, in summer (March to May) 2024.</p>
@@ -121,13 +179,27 @@
     <h3>Full method and sources</h3>
     <p><b>Scale.</b> This is the first level of detail (LOD 1) of the assessment: whole corporations on a 1 km grid.</p>
     <p><b>Surface temperature.</b> MODIS Terra and Aqua daily LST (MOD11A1, MYD11A1, v6.1), good-quality pixels only, averaged by season on the 1 km grid.</p>
-    <p><b>Air temperature.</b> Second level of detail (LOD 2), shown where it has been added. Season averages of the daily highest and lowest air temperature from the 1 km dataset of Zhang et al. (2022, doi 10.5194/essd-14-5637-2022), 2003 to 2024. It is estimated from weather stations, elevation and satellite surface temperature, so it cannot independently confirm the surface temperature maps. The authors report a typical error of about 1.8 °C for Europe and Asia together and give none for India, so small differences between cells may not be real. The CEPT study measured air temperature in the field instead. From 2021 the source leaves out more of the coast, so averages and trends use only the cells that have a value in every year. Maps show every cell that has one. Air temperature is not part of the heat score.</p>
+    <p><b>Air temperature.</b> Second level of detail (LOD 2), shown where it has been added. Season averages of the daily highest and lowest air temperature from the 1 km dataset of Zhang et al. (2022, doi 10.5194/essd-14-5637-2022), 2003 to 2024. It is estimated from weather stations, elevation and satellite surface temperature, so it cannot independently confirm the surface temperature maps. The authors report a typical error of about 1.8 °C for Europe and Asia together and give none for India, so small differences between cells may not be real. From 2021 the source leaves out more of the coast, so averages and trends use only the cells that have a value in every year. Maps show every cell that has one. Air temperature is not part of the heat score.</p>
     <p><b>Heat island intensity (SUHI).</b> A cell's LST minus the mean LST of reference cells in the same season and year. The reference is a rural ring 5–20 km outside the corporation where that has been exported. Otherwise it is the land cells inside the boundary that were under 10% built-up in 2022, if there are at least five. Those cells sit close to the city, so this second version can understate the heat island, and hilly cells among them can overstate it.</p>
-    <p><b>Heat score and hotspots.</b> The score uses three criteria named in the CEPT study of the Chennai Metropolitan Area (UNEP, Deliverable 4, February 2025): SUHI intensity, urban density and green cover. The study also lists distance from water and from major roads, which are not included yet. Each is scaled from 0 to 1 between the 5th and 95th percentile of the corporation's cells, then averaged with equal weight and multiplied by 100. A hotspot scores at least one standard deviation above the corporation's mean and is warmer at night than the reference; a heat sink scores at least one below. The study does not publish weights or cut-offs, so equal weights and one standard deviation are this atlas's choices. Scores rank cells within one corporation and do not compare corporations.</p>
+    <p><b>Heat score and hotspots.</b> The score uses three criteria: SUHI intensity, urban density and green cover. Distance from water and from major roads is not included yet. Each is scaled from 0 to 1 between the 5th and 95th percentile of the corporation's cells, then averaged with equal weight and multiplied by 100. A hotspot scores at least one standard deviation above the corporation's mean and is warmer at night than the reference; a heat sink scores at least one below. Equal weights and the cut-off of one standard deviation are this atlas's choices. Scores rank cells within one corporation and do not compare corporations.</p>
     <p><b>Inputs.</b> Urban density is built-up share from GLC-FCS30D to 2022 and Dynamic World after. Green cover is Landsat NDVI.</p>
     <p><b>Limits.</b> LST is the temperature of surfaces, not of the air. One 1 km cell mixes many streets, so use it to find areas to study, not single sites.</p>
   </details></section>
 </main>
+
+<dialog id="board" aria-labelledby="boardTitle">
+  <div class="boardhead"><span class="pin-ic"><svg class="i" aria-hidden="true"><use href="#i-map-pin"/></svg></span><div class="grow"><h2 id="boardTitle"></h2><p class="sub" id="boardSub"></p></div><span id="boardClass"></span><button id="close" type="button" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="boardbody">
+    <div id="boardCards"></div>
+    <div class="grid3">
+      <div class="panel"><h3><svg class="i rose" aria-hidden="true"><use href="#i-trending-up"/></svg> Surface temperature since 2000 (°C)</h3><div class="plot" id="cellTrend"></div></div>
+      <div class="panel"><h3><svg class="i amber" aria-hidden="true"><use href="#i-layers"/></svg> What makes up the heat score</h3><div id="parts"></div></div>
+      <div class="panel"><h3><svg class="i indigo" aria-hidden="true"><use href="#i-chart-column"/></svg> Against the city average</h3><div id="versus"></div><div class="advice" id="advice"></div></div>
+    </div>
+  </div>
+  <div class="boardfoot"><span id="boardFoot"></span><div class="tools"><button id="locate" type="button">Show on the map</button><button id="analyse" type="button"></button><button id="close2" class="dark" type="button">Close</button></div></div>
+</dialog>
+<footer id="foot">Urban Heat Island Mapping · 21 city corporations of Tamil Nadu · 1 km grid · 2000–2025</footer>
 <script>
 // Show loading problems on the page itself
 (function(){
@@ -147,8 +219,8 @@
 </script>
 <script defer src="js/config.js?v=7"></script>
 <script defer src="js/geo.js?v=1"></script>
-<script defer src="js/lod1.js?v=21"></script>
-<script defer src="js/heat.js?v=3"></script>
-<script defer src="js/app.js?v=24"></script>
+<script defer src="js/lod1.js?v=22"></script>
+<script defer src="js/heat.js?v=5"></script>
+<script defer src="js/app.js?v=25"></script>
 </body>
 </html>

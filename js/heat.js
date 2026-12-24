@@ -1,14 +1,13 @@
 // Surface heat island intensity (SUHI) and the three-criteria hotspot score.
-// Criteria follow the CEPT/UNEP Chennai study (Deliverable 4, section 2.2.1.1b): SUHI intensity, urban
-// density and green cover. The study also lists distance from water and from major roads, which are
-// left out for now. The report gives no rural reference, weights or cut-offs, so the numbers in HEAT are this atlas's own choices. Change them here.
+// Criteria: SUHI intensity, urban density and green cover. Distance from water and from major roads
+// is left out for now. The numbers in HEAT are this atlas's own choices. Change them here.
 var HEAT = {
   refYear: 2022,      // last GLC-FCS30D year; one fixed set of reference cells keeps years comparable
   refBuilt: 10,       // a reference cell has less than this built-up share (%)
   refMin: 5,          // fewer reference cells than this is too few to trust
   weights: {suhi:1, built:1, green:1}
 };
-var METHOD_NAMES = {cept:'Three criteria (CEPT)', night:'Night LST only'};
+var METHOD_NAMES = {score:'Three criteria', night:'Night LST only'};
 var rural = {}, reference = {type:'none', count:0};
 
 // Low-built, non-water cells inside the corporation, as a set of cell ids
@@ -59,14 +58,14 @@ function classify(rows){
       ['green',scaler(list,function(p){return typeof p.ndvi==='number'?-p.ndvi:null})]];
     list.forEach(function(p){
       var sum=0, w=0;
-      parts.forEach(function(c){var v=c[1](p); if(v!==null){sum+=v*HEAT.weights[c[0]]; w+=HEAT.weights[c[0]]}});
+      parts.forEach(function(c){var v=p['part_'+c[0]]=c[1](p); if(v!==null){sum+=v*HEAT.weights[c[0]]; w+=HEAT.weights[c[0]]}});
       p.score=w ? 100*sum/w : null;
     });
-    var zn=zScores(list,'n_mean'), zs=zScores(list,'score'), cept=$('method').value==='cept';
+    var zn=zScores(list,'n_mean'), zs=zScores(list,'score'), byScore=$('method').value==='score';
     list.forEach(function(p){
       p.z=zn(p);
-      var s=cept ? zs(p) : p.z;
-      var cool=cept && typeof p.suhi_n==='number' && p.suhi_n<=0;   // not warmer than the reference
+      var s=byScore ? zs(p) : p.z;
+      var cool=byScore && typeof p.suhi_n==='number' && p.suhi_n<=0;   // not warmer than the reference
       p.thermal_class=s>=1 && !cool ? 'Hotspot' : s<=-1 ? 'Heat sink' : 'Neutral';
     });
   });

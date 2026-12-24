@@ -34,6 +34,8 @@ The page explains the method under "Methods and sources".
 ## Page settings
 When a css or js file changes, raise its ?v= number in index.html, so that browsers do not keep the old one.
 Map layers, colours and their explanations are in js/config.js (LAYERS).
+Page colours are at the top of css/style.css. The icons are at the top of index.html (from Lucide).
+The Inter font comes from Google Fonts. Without it the page uses the system font.
 The address bar always holds the current view (place, season, year, layer), so any view can be linked to.
 
 ## Adding districts later
@@ -47,7 +49,7 @@ Do not use the District field in data/corporations.geojson for this. Some values
 Erode is listed under Namakkal and Trichy under Pudukkottai.
 
 ## Left out for now
-Distance to water and major roads, the other two CEPT criteria. tools/build_context.py is an unfinished
+Distance to water and major roads, two more possible criteria for the score. tools/build_context.py is an unfinished
 start on downloading them from OpenStreetMap. The atlas does not use it.
 
 ## Run on this computer
